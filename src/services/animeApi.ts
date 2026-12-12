@@ -128,6 +128,35 @@ async function fetchSanka<T>(
   return json as WajikResponse<T>;
 }
 
+function normalizePosterUrl(item: Record<string, any>): string {
+  const candidates = [
+    item.poster,
+    item.thumb,
+    item.thumbnail,
+    item.image,
+    item.img,
+    item.cover,
+    item.poster_url,
+    item.image_url,
+    item.thumbnail_url,
+  ];
+
+  for (const c of candidates) {
+    let url = '';
+    if (typeof c === 'string') url = c;
+    else if (c && typeof c === 'object') {
+      url = String(c.url || c.src || c.large || c.original || '');
+    }
+    url = url.trim();
+    if (!url) continue;
+    if (url.startsWith('//')) url = `https:${url}`;
+    // Halaman HTTPS memblokir gambar HTTP (mixed content).
+    url = url.replace(/^http:\/\//i, 'https://');
+    return url;
+  }
+  return '';
+}
+
 function extractSlugFromHref(href: unknown): string {
   if (typeof href !== 'string' || !href) return '';
   const cleaned = href.replace(/\/+$/, '');
@@ -169,8 +198,10 @@ function normalizeAnimeList(raw: unknown): AnimeSummary[] {
         title: String(item.title || item.name || 'Untitled')
           .replace(/\s+/g, ' ')
           .trim(),
-        poster: String(item.poster || item.thumb || item.image || ''),
-        episodes: epRaw ? String(epRaw) : undefined,
+        poster: normalizePosterUrl(item),
+        episodes: epRaw
+          ? String(epRaw).replace(/^\s*(episode|eps?)\.?\s*/i, '').trim()
+          : undefined,
         animeId: slug,
         latestReleaseDate: dateRaw ? String(dateRaw) : undefined,
         releaseDay:
@@ -546,7 +577,7 @@ export const animeApi = {
         .replace(/\s+/g, ' ')
         .trim(),
 
-      poster: String(d.poster || d.thumb || cached?.poster || ''),
+      poster: normalizePosterUrl(d) || cached?.poster || '',
 
       japanese:
         d.japanese || d.japanese_title || d.native

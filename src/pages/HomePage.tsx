@@ -12,6 +12,7 @@ import {
 import { AnimeSource, AnimeSummary, animeApi } from '../services/animeApi';
 import { UserProfile, WatchHistoryItem, userService } from '../services/userService';
 import { AnimeCard } from '../components/AnimeCard';
+import { PosterImage } from '../components/PosterImage';
 
 interface HomePageProps {
   source: AnimeSource;
@@ -146,7 +147,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           activeHero && (
             <div className="relative liquid-glass rounded-[28px] sm:rounded-[32px] overflow-hidden p-5 sm:p-8 md:p-10 flex flex-col md:flex-row items-center gap-5 sm:gap-7 md:gap-10">
               {/* Blurred Background Poster + Dark Scrim */}
-              <img
+              <PosterImage
                 src={activeHero.poster}
                 alt=""
                 className="absolute inset-0 w-full h-full object-cover opacity-25 blur-2xl scale-110 pointer-events-none"
@@ -158,7 +159,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 onClick={() => onSelectAnime(activeHero.animeId)}
                 className="relative z-10 w-36 sm:w-44 md:w-56 shrink-0 aspect-[3/4] rounded-[20px] sm:rounded-[24px] overflow-hidden shadow-2xl border border-white/20 cursor-pointer group"
               >
-                <img
+                <PosterImage
                   src={activeHero.poster}
                   alt={activeHero.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
@@ -277,7 +278,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 }
                 className="min-w-[260px] sm:min-w-[280px] md:min-w-0 snap-start liquid-glass rounded-2xl p-3 flex items-center gap-3.5 cursor-pointer hover:bg-white/10 transition group"
               >
-                <img
+                <PosterImage
                   src={item.poster_url}
                   alt={item.anime_title}
                   className="w-12 h-16 sm:w-14 sm:h-20 rounded-xl object-cover shrink-0"

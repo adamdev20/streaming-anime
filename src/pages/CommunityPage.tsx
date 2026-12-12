@@ -17,6 +17,7 @@ import {
   userService,
 } from '../services/userService';
 import { supabase } from '../lib/supabase';
+import { PosterImage } from '../components/PosterImage';
 
 const PRESET_AVATARS = [
   'https://api.dicebear.com/9.x/adventurer/svg?seed=Gojo',
@@ -397,7 +398,7 @@ export const ProfileAndWatchlistPage: React.FC<{
                 onClick={() => onSelectAnime(item.anime_slug)}
                 className="liquid-glass rounded-[20px] sm:rounded-[22px] overflow-hidden cursor-pointer hover:scale-[1.02] transition"
               >
-                <img
+                <PosterImage
                   src={item.poster_url}
                   alt={item.anime_title}
                   className="w-full aspect-[3/4] object-cover"
@@ -435,7 +436,7 @@ export const ProfileAndWatchlistPage: React.FC<{
               </div>
               <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                 {(list.custom_list_items || []).map((item) => (
-                  <img
+                  <PosterImage
                     key={item.id}
                     onClick={() => onSelectAnime(item.anime_slug)}
                     src={item.poster_url}

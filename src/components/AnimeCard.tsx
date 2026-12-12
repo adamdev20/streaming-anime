@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Play, Star } from 'lucide-react';
 import { AnimeSummary } from '../services/animeApi';
+import { PosterImage } from './PosterImage';
 
 interface AnimeCardProps {
   anime: AnimeSummary;
@@ -8,16 +9,11 @@ interface AnimeCardProps {
   subtitleOverride?: string;
 }
 
-const FALLBACK_POSTER =
-  'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80';
-
 export const AnimeCard: React.FC<AnimeCardProps> = ({
   anime,
   onSelect,
   subtitleOverride,
 }) => {
-  const [imgSrc, setImgSrc] = useState(anime.poster || FALLBACK_POSTER);
-
   return (
     <div
       onClick={() => onSelect(anime.animeId)}
@@ -25,13 +21,10 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({
     >
       {/* Poster Image */}
       <div className="relative aspect-[3/4] overflow-hidden bg-white/5">
-        <img
-          src={imgSrc}
+        <PosterImage
+          src={anime.poster}
           alt={anime.title}
           loading="lazy"
-          onError={() => {
-            if (imgSrc !== FALLBACK_POSTER) setImgSrc(FALLBACK_POSTER);
-          }}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#07080C] via-[#07080C]/15 to-transparent opacity-90" />

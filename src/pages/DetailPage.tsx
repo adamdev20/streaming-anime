@@ -11,6 +11,7 @@ import {
   Star,
 } from 'lucide-react';
 import { AnimeDetail, AnimeSource, animeApi } from '../services/animeApi';
+import { PosterImage } from '../components/PosterImage';
 import {
   CustomList,
   UserProfile,
@@ -179,7 +180,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
       {/* Main Hub Card */}
       <div className="relative z-10 liquid-glass rounded-[28px] sm:rounded-[32px] p-5 sm:p-7 md:p-8 flex flex-col md:flex-row gap-5 sm:gap-7 md:gap-8">
-        <img
+        <PosterImage
           src={detail.poster}
           alt={detail.title}
           className="w-40 sm:w-48 md:w-60 mx-auto md:mx-0 aspect-[3/4] rounded-[20px] sm:rounded-[24px] object-cover border border-white/20 shadow-2xl shrink-0"
