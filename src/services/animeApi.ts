@@ -55,6 +55,7 @@ export interface EpisodeStreamData {
   title: string;
   animeId: string;
   defaultStreamingUrl: string;
+  defaultServerId?: string;
   qualities: StreamQuality[];
   prevEpisodeId?: string | null;
   nextEpisodeId?: string | null;
@@ -231,6 +232,45 @@ function normalizeQualities(d: Record<string, any>): StreamQuality[] {
   return [];
 }
 
+function isUnembeddableUrl(url: string): boolean {
+  if (!url) return true;
+  return /desustream/i.test(url);
+}
+
+function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
+  const qualityWeight = (title: string): number => {
+    if (/720/i.test(title)) return 3;
+    if (/480/i.test(title)) return 2;
+    if (/1080/i.test(title)) return 1;
+    return 0;
+  };
+
+  const serverWeight = (title: string): number => {
+    if (/desustream/i.test(title)) return -100;
+    if (/odstream|blogger|pdrain|pixeldrain|mp4upload|mega/i.test(title)) return 10;
+    if (/vidhide|filemoon|streamwish|kraken/i.test(title)) return 5;
+    return 1;
+  };
+
+  const sortedQualities = [...qualities].sort(
+    (a, b) => qualityWeight(b.title) - qualityWeight(a.title)
+  );
+
+  const candidates: StreamServer[] = [];
+  for (const q of sortedQualities) {
+    const sortedServers = [...q.serverList].sort(
+      (a, b) => serverWeight(b.title) - serverWeight(a.title)
+    );
+    for (const srv of sortedServers) {
+      if (!/desustream/i.test(srv.title)) {
+        candidates.push(srv);
+      }
+    }
+  }
+
+  return candidates;
+}
+
 export const animeApi = {
   getHome: async (source: AnimeSource = 'otakudesu') => {
     const prefix = buildSourcePrefix(source);
@@ -402,14 +442,26 @@ export const animeApi = {
     let streamUrl = String(
       d.defaultStreamingUrl || d.stream_url || d.streamingUrl || d.embedUrl || ''
     );
+    let defaultServerId = '';
 
-    if (
-      !streamUrl &&
-      qualities.length > 0 &&
-      qualities[0].serverList.length > 0
-    ) {
-      const firstServerId = qualities[0].serverList[0].serverId;
-      streamUrl = await animeApi.getServerEmbedUrl(firstServerId, source);
+    // Lewati desustream.net (refused to connect) dan otomatis ambil server mirror yang bisa di-embed
+    if (isUnembeddableUrl(streamUrl) && qualities.length > 0) {
+      const candidates = rankCandidateServers(qualities).slice(0, 3);
+      for (const candidate of candidates) {
+        try {
+          const altUrl = await animeApi.getServerEmbedUrl(
+            candidate.serverId,
+            source
+          );
+          if (altUrl && !isUnembeddableUrl(altUrl)) {
+            streamUrl = altUrl;
+            defaultServerId = candidate.serverId;
+            break;
+          }
+        } catch {
+          // Coba kandidat server berikutnya
+        }
+      }
     }
 
     return {
@@ -421,6 +473,7 @@ export const animeApi = {
           ''
       ),
       defaultStreamingUrl: streamUrl,
+      defaultServerId,
       qualities,
       prevEpisodeId:
         d.prevEpisode?.episodeId ||
