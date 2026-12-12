@@ -1,9 +1,10 @@
 export type AnimeSource = 'otakudesu' | 'kuramanime' | 'oploverz';
 
 export interface WajikResponse<T> {
-  statusCode: number;
-  statusMessage: string;
-  message: string;
+  statusCode?: number;
+  statusMessage?: string;
+  status?: string;
+  message?: string;
   data: T;
   pagination?: {
     currentPage: number;
@@ -62,33 +63,51 @@ export interface EpisodeStreamData {
 const envVars = (
   import.meta as unknown as { env?: Record<string, string | undefined> }
 ).env;
+
 const API_BASE_URL = (
-  envVars?.VITE_ANIME_API_BASE_URL || 'https://wajik-anime-api.vercel.app'
+  envVars?.VITE_ANIME_API_BASE_URL || 'https://www.sankavollerei.web.id/anime'
 ).replace(/\/$/, '');
 
-// Simpan metadata card agar halaman detail tidak pernah kehilangan judul/poster
 const animeMetaCache = new Map<string, AnimeSummary>();
 
-async function fetchWajik<T>(path: string): Promise<WajikResponse<T>> {
+function buildSourcePrefix(source: AnimeSource): string {
+  if (source === 'otakudesu') return '';
+  if (source === 'kuramanime') return '/samehadaku';
+  return `/${source}`;
+}
+
+async function fetchSanka<T>(
+  path: string,
+  init?: RequestInit
+): Promise<WajikResponse<T>> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
     headers: {
       Accept: 'application/json',
+      ...(init?.headers || {}),
     },
   });
 
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     throw new Error(
-      `Server mengembalikan format non-JSON (${res.status}) pada ${path}.`
+      `Server mengembalikan respons non-JSON (${res.status}) pada ${path}.`
     );
   }
 
   const json = await res.json().catch(() => null);
-  if (!res.ok || !json || (json.statusCode && json.statusCode >= 400)) {
+  const isErrorStatus =
+    !res.ok ||
+    !json ||
+    (typeof json.statusCode === 'number' && json.statusCode >= 400) ||
+    (typeof json.status === 'string' && json.status.toLowerCase() === 'error');
+
+  if (isErrorStatus) {
     throw new Error(
       json?.message || `API Error (${res.status}) pada endpoint ${path}`
     );
   }
+
   return json;
 }
 
@@ -107,24 +126,37 @@ function normalizeAnimeList(raw: unknown): AnimeSummary[] {
         item.animeId ||
           item.slug ||
           item.id ||
-          extractSlugFromHref(item.href) ||
+          extractSlugFromHref(item.href || item.otakudesu_url) ||
           ''
       );
 
+      const epRaw =
+        item.episodes ||
+        item.current_episode ||
+        item.episode ||
+        item.episode_count;
+
+      const dateRaw =
+        item.latestReleaseDate ||
+        item.newest_release_date ||
+        item.last_release_date ||
+        item.releaseTime;
+
+      const scoreRaw = item.score || item.rating;
+
       const summary: AnimeSummary = {
-        title: String(item.title || 'Untitled').replace(/\s+/g, ' ').trim(),
-        poster: String(item.poster || ''),
-        episodes:
-          item.episodes || item.episode
-            ? String(item.episodes || item.episode)
-            : undefined,
+        title: String(item.title || item.name || 'Untitled')
+          .replace(/\s+/g, ' ')
+          .trim(),
+        poster: String(item.poster || item.thumb || item.image || ''),
+        episodes: epRaw ? String(epRaw) : undefined,
         animeId: slug,
-        latestReleaseDate:
-          item.latestReleaseDate || item.releaseTime
-            ? String(item.latestReleaseDate || item.releaseTime)
+        latestReleaseDate: dateRaw ? String(dateRaw) : undefined,
+        releaseDay:
+          item.releaseDay || item.release_day
+            ? String(item.releaseDay || item.release_day)
             : undefined,
-        releaseDay: item.releaseDay ? String(item.releaseDay) : undefined,
-        score: item.score ? String(item.score) : undefined,
+        score: scoreRaw ? String(scoreRaw) : undefined,
         status: item.status ? String(item.status) : undefined,
       };
 
@@ -154,288 +186,250 @@ function extractSynopsis(rawSynopsis: unknown): string {
   return '';
 }
 
-function mapDetailObject(
-  d: Record<string, any>,
-  cached?: AnimeSummary
-): AnimeDetail {
-  const title = String(d.title || d.name || cached?.title || 'Unknown Title')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const poster = String(
-    d.poster || d.image || d.thumbnail || d.cover || cached?.poster || ''
-  );
-  const synopsis =
-    extractSynopsis(d.synopsis || d.description) || 'Sinopsis belum tersedia.';
+function normalizeQualities(d: Record<string, any>): StreamQuality[] {
+  const rawQualities = d.server?.qualities || d.qualities || d.mirror || [];
 
-  const rawEpisodes = Array.isArray(d.episodeList)
-    ? d.episodeList
-    : Array.isArray(d.episodes)
-    ? d.episodes
-    : [];
+  if (Array.isArray(rawQualities)) {
+    return rawQualities
+      .map((q: Record<string, any>) => {
+        const list = Array.isArray(q.serverList)
+          ? q.serverList
+          : Array.isArray(q.servers)
+          ? q.servers
+          : [];
+        return {
+          title: String(q.title || q.quality || 'Default'),
+          serverList: list
+            .map((s: Record<string, any>) => ({
+              title: String(s.title || s.name || 'Server'),
+              serverId: String(
+                s.serverId || s.id || s.slug || extractSlugFromHref(s.href) || ''
+              ),
+            }))
+            .filter((s: StreamServer) => Boolean(s.serverId)),
+        };
+      })
+      .filter((q: StreamQuality) => q.serverList.length > 0);
+  }
 
-  return {
-    title,
-    poster,
-    japanese: d.japanese ? String(d.japanese) : undefined,
-    score: d.score || cached?.score ? String(d.score || cached?.score) : undefined,
-    status:
-      d.status || cached?.status ? String(d.status || cached?.status) : undefined,
-    studios: d.studios ? String(d.studios) : undefined,
-    aired: d.aired ? String(d.aired) : undefined,
-    episodes: d.episodes && !Array.isArray(d.episodes) ? d.episodes : cached?.episodes,
-    synopsis,
-    genres: Array.isArray(d.genreList) ? d.genreList : [],
-    episodeList: rawEpisodes
-      .map((ep: Record<string, unknown>) => ({
-        title: String(ep.title || 'Episode').replace(/\s+/g, ' ').trim(),
-        episodeId: String(
-          ep.episodeId || ep.slug || ep.id || extractSlugFromHref(ep.href) || ''
-        ),
+  if (rawQualities && typeof rawQualities === 'object') {
+    return Object.entries(rawQualities)
+      .map(([qualityName, servers]) => ({
+        title: qualityName,
+        serverList: Array.isArray(servers)
+          ? servers
+              .map((s: Record<string, any>) => ({
+                title: String(s.title || s.name || 'Server'),
+                serverId: String(s.serverId || s.id || s.slug || ''),
+              }))
+              .filter((s: StreamServer) => Boolean(s.serverId))
+          : [],
       }))
-      .filter((ep) => Boolean(ep.episodeId)),
-  };
-}
+      .filter((q) => q.serverList.length > 0);
+  }
 
-function hasValidAnimeData(d: Record<string, any>): boolean {
-  const hasTitle = Boolean(String(d.title || d.name || '').trim());
-  const hasEpisodes =
-    (Array.isArray(d.episodeList) && d.episodeList.length > 0) ||
-    (Array.isArray(d.episodes) && d.episodes.length > 0);
-  return hasTitle && hasEpisodes;
+  return [];
 }
 
 export const animeApi = {
-  getHome: async (source: AnimeSource = 'oploverz') => {
-    const res = await fetchWajik<Record<string, any>>(`/${source}/home`);
+  getHome: async (source: AnimeSource = 'otakudesu') => {
+    const prefix = buildSourcePrefix(source);
+    const res = await fetchSanka<Record<string, any>>(`${prefix}/home`);
     const d = res.data || {};
 
     const ongoingRaw = Array.isArray(d.ongoing)
       ? d.ongoing
       : d.ongoing?.animeList ||
-        d.latestRelease?.animeList ||
+        d.ongoing_anime ||
         d.recent?.animeList ||
+        d.latestRelease?.animeList ||
         d.animeList ||
         [];
 
     const completedRaw = Array.isArray(d.completed)
       ? d.completed
       : d.completed?.animeList ||
-        d.popularToday?.animeList ||
+        d.complete_anime ||
         d.finished?.animeList ||
+        d.popularToday?.animeList ||
         [];
 
-    let ongoing = normalizeAnimeList(ongoingRaw);
-    let completed = normalizeAnimeList(completedRaw);
-
-    if (!d.ongoing && !d.completed) {
-      const [ongoingRes, completedRes] = await Promise.all([
-        animeApi.getOngoing(source, 1).catch(() => ({ list: [] as AnimeSummary[] })),
-        animeApi.getCompleted(source, 1).catch(() => ({ list: [] as AnimeSummary[] })),
-      ]);
-
-      if (ongoingRes.list.length > 0) ongoing = ongoingRes.list;
-      if (completedRes.list.length > 0) completed = completedRes.list;
-    }
-
-    return { ongoing, completed };
+    return {
+      ongoing: normalizeAnimeList(ongoingRaw),
+      completed: normalizeAnimeList(completedRaw),
+    };
   },
 
-  getOngoing: async (source: AnimeSource = 'oploverz', page = 1) => {
-    const res = await fetchWajik<Record<string, any>>(
-      `/${source}/ongoing?page=${page}`
-    );
+  getOngoing: async (source: AnimeSource = 'otakudesu', page = 1) => {
+    const prefix = buildSourcePrefix(source);
+    const path =
+      source === 'otakudesu'
+        ? `/ongoing-anime?page=${page}`
+        : `${prefix}/ongoing?page=${page}`;
+    const res = await fetchSanka<Record<string, any>>(path);
     const listRaw = Array.isArray(res.data)
       ? res.data
-      : res.data?.animeList || [];
+      : res.data?.animeList || res.data?.ongoing_anime || [];
     return {
       list: normalizeAnimeList(listRaw),
       pagination: res.pagination,
     };
   },
 
-  getCompleted: async (source: AnimeSource = 'oploverz', page = 1) => {
-    const res = await fetchWajik<Record<string, any>>(
-      `/${source}/completed?page=${page}`
-    );
+  getCompleted: async (source: AnimeSource = 'otakudesu', page = 1) => {
+    const prefix = buildSourcePrefix(source);
+    const path =
+      source === 'otakudesu'
+        ? `/complete-anime?page=${page}`
+        : `${prefix}/completed?page=${page}`;
+    const res = await fetchSanka<Record<string, any>>(path);
     const listRaw = Array.isArray(res.data)
       ? res.data
-      : res.data?.animeList || [];
+      : res.data?.animeList || res.data?.complete_anime || [];
     return {
       list: normalizeAnimeList(listRaw),
       pagination: res.pagination,
     };
   },
 
-  getSchedule: async (source: AnimeSource = 'oploverz') => {
-    const res = await fetchWajik<Record<string, any>>(`/${source}/schedule`);
+  getSchedule: async (source: AnimeSource = 'otakudesu') => {
+    const prefix = buildSourcePrefix(source);
+    const res = await fetchSanka<Record<string, any>>(`${prefix}/schedule`);
     const daysRaw = Array.isArray(res.data) ? res.data : res.data?.days || [];
-    return daysRaw.map((d: { day: string; animeList: unknown[] }) => ({
-      day: d.day,
-      animeList: normalizeAnimeList(d.animeList),
+    return daysRaw.map((d: Record<string, any>) => ({
+      day: String(d.day || ''),
+      animeList: normalizeAnimeList(d.animeList || d.anime_list || []),
     }));
   },
 
-  searchAnime: async (query: string, source: AnimeSource = 'oploverz') => {
-    const res = await fetchWajik<Record<string, any>>(
-      `/${source}/search?q=${encodeURIComponent(query)}`
-    );
+  searchAnime: async (query: string, source: AnimeSource = 'otakudesu') => {
+    const prefix = buildSourcePrefix(source);
+    const path =
+      source === 'otakudesu'
+        ? `/search/${encodeURIComponent(query)}`
+        : `${prefix}/search?q=${encodeURIComponent(query)}`;
+    const res = await fetchSanka<Record<string, any>>(path);
     const listRaw = Array.isArray(res.data)
       ? res.data
-      : res.data?.animeList || [];
+      : res.data?.animeList || res.data?.search_results || [];
     return normalizeAnimeList(listRaw);
   },
 
   getAnimeDetail: async (
     animeId: string,
-    source: AnimeSource = 'oploverz'
+    source: AnimeSource = 'otakudesu'
   ): Promise<AnimeDetail> => {
+    const prefix = buildSourcePrefix(source);
     const cached = animeMetaCache.get(animeId);
-    const strippedSlug = animeId.replace(/-episode-\d+.*$/i, '');
-
-    // 1. Coba endpoint detail anime utama (termasuk slug seri tanpa "-episode-xx")
-    const candidateSlugs =
-      strippedSlug && strippedSlug !== animeId
-        ? [strippedSlug, animeId]
-        : [animeId];
-
-    for (const slug of candidateSlugs) {
-      try {
-        const res = await fetchWajik<Record<string, any>>(
-          `/${source}/anime/${slug}`
-        );
-        const d = res?.data?.details || res?.data?.anime || res?.data || {};
-        if (hasValidAnimeData(d)) {
-          return mapDetailObject(d, cached);
-        }
-      } catch {
-        // Lanjut ke kandidat berikutnya
-      }
-    }
-
-    // 2. Fallback jika item berasal dari feed episode (seperti Oploverz /home)
-    const epRes = await fetchWajik<Record<string, any>>(
-      `/${source}/episode/${animeId}`
+    const res = await fetchSanka<Record<string, any>>(
+      `${prefix}/anime/${animeId}`
     );
-    const epData = epRes?.data || {};
+    const d = res.data?.details || res.data?.anime || res.data || {};
 
-    // Jika respons episode punya animeId induk yang valid, coba fetch sekali lagi
-    const parentId = String(
-      epData.animeId || extractSlugFromHref(epData.animeHref) || ''
-    );
-    if (parentId && parentId !== animeId) {
-      try {
-        const parentRes = await fetchWajik<Record<string, any>>(
-          `/${source}/anime/${parentId}`
-        );
-        const pd =
-          parentRes?.data?.details || parentRes?.data?.anime || parentRes?.data || {};
-        if (hasValidAnimeData(pd)) {
-          return mapDetailObject(pd, cached);
-        }
-      } catch {
-        // Gunakan data episode langsung
-      }
-    }
+    const rawEpisodes = Array.isArray(d.episodeList)
+      ? d.episodeList
+      : Array.isArray(d.episode_lists)
+      ? d.episode_lists
+      : [];
 
-    const baseTitle = String(epData.title || cached?.title || animeId)
-      .replace(/\s+/g, ' ')
-      .trim();
-    const cleanSeriesTitle = baseTitle
-      .replace(/\s*Episode\s*\d+.*$/i, '')
-      .trim();
-
-    const episodes: { title: string; episodeId: string }[] = [];
-
-    const nextId = String(
-      epData.nextEpisode?.episodeId ||
-        extractSlugFromHref(epData.nextEpisode?.href) ||
-        ''
-    );
-    if (nextId) {
-      episodes.push({
-        title: String(epData.nextEpisode?.title || 'Episode Berikutnya'),
-        episodeId: nextId,
-      });
-    }
-
-    episodes.push({
-      title: baseTitle,
-      episodeId: animeId,
-    });
-
-    const prevId = String(
-      epData.prevEpisode?.episodeId ||
-        extractSlugFromHref(epData.prevEpisode?.href) ||
-        ''
-    );
-    if (prevId) {
-      episodes.push({
-        title: String(epData.prevEpisode?.title || 'Episode Sebelumnya'),
-        episodeId: prevId,
-      });
-    }
+    const rawGenres = Array.isArray(d.genreList)
+      ? d.genreList
+      : Array.isArray(d.genres)
+      ? d.genres
+      : [];
 
     return {
-      title: cleanSeriesTitle || baseTitle,
-      poster: String(epData.poster || cached?.poster || ''),
-      status: cached?.status || 'Ongoing',
-      score: cached?.score,
-      episodes: cached?.episodes,
+      title: String(d.title || cached?.title || 'Unknown Title')
+        .replace(/\s+/g, ' ')
+        .trim(),
+      poster: String(d.poster || d.thumb || cached?.poster || ''),
+      japanese:
+        d.japanese || d.japanese_title
+          ? String(d.japanese || d.japanese_title)
+          : undefined,
+      score:
+        d.score || d.rating || cached?.score
+          ? String(d.score || d.rating || cached?.score)
+          : undefined,
+      status:
+        d.status || cached?.status
+          ? String(d.status || cached?.status)
+          : undefined,
+      studios:
+        d.studios || d.studio
+          ? String(d.studios || d.studio)
+          : undefined,
+      aired:
+        d.aired || d.release_date
+          ? String(d.aired || d.release_date)
+          : undefined,
+      episodes: d.episodes || d.total_episode || cached?.episodes,
       synopsis:
-        extractSynopsis(epData.synopsis) ||
-        `Streaming ${baseTitle} Subtitle Indonesia.`,
-      genres: Array.isArray(epData.genreList) ? epData.genreList : [],
-      episodeList: episodes,
+        extractSynopsis(d.synopsis || d.description) ||
+        'Sinopsis belum tersedia.',
+      genres: rawGenres.map((g: Record<string, unknown>) => ({
+        title: String(g.title || g.name || ''),
+        genreId: String(g.genreId || g.slug || g.id || ''),
+      })),
+      episodeList: rawEpisodes
+        .map((ep: Record<string, unknown>) => ({
+          title: String(ep.title || ep.episode || 'Episode')
+            .replace(/\s+/g, ' ')
+            .trim(),
+          episodeId: String(
+            ep.episodeId ||
+              ep.slug ||
+              ep.id ||
+              extractSlugFromHref(ep.href || ep.otakudesu_url) ||
+              ''
+          ),
+        }))
+        .filter((ep: { episodeId: string }) => Boolean(ep.episodeId)),
     };
   },
 
   getEpisodeStream: async (
     episodeId: string,
-    source: AnimeSource = 'oploverz'
+    source: AnimeSource = 'otakudesu'
   ): Promise<EpisodeStreamData> => {
-    const res = await fetchWajik<Record<string, any>>(
-      `/${source}/episode/${episodeId}`
+    const prefix = buildSourcePrefix(source);
+    const res = await fetchSanka<Record<string, any>>(
+      `${prefix}/episode/${episodeId}`
     );
     const d = res.data || {};
-    const rawQualities = d.server?.qualities || d.qualities || [];
-
-    const qualities: StreamQuality[] = Array.isArray(rawQualities)
-      ? rawQualities.map((q: Record<string, any>) => ({
-          title: String(q.title || 'Default'),
-          serverList: Array.isArray(q.serverList)
-            ? q.serverList.map((s: Record<string, any>) => ({
-                title: String(s.title || 'Server'),
-                serverId: String(
-                  s.serverId || s.id || extractSlugFromHref(s.href) || ''
-                ),
-              }))
-            : [],
-        }))
-      : [];
+    const qualities = normalizeQualities(d);
 
     let streamUrl = String(
-      d.defaultStreamingUrl || d.streamingUrl || d.embedUrl || ''
+      d.defaultStreamingUrl || d.stream_url || d.streamingUrl || d.embedUrl || ''
     );
+
     if (
       !streamUrl &&
       qualities.length > 0 &&
-      qualities[0].serverList?.length > 0
+      qualities[0].serverList.length > 0
     ) {
       const firstServerId = qualities[0].serverList[0].serverId;
       streamUrl = await animeApi.getServerEmbedUrl(firstServerId, source);
     }
 
     return {
-      title: String(d.title || 'Episode'),
-      animeId: String(d.animeId || ''),
+      title: String(d.title || d.episode || 'Episode'),
+      animeId: String(
+        d.animeId ||
+          d.anime?.slug ||
+          extractSlugFromHref(d.anime?.otakudesu_url) ||
+          ''
+      ),
       defaultStreamingUrl: streamUrl,
       qualities,
       prevEpisodeId:
         d.prevEpisode?.episodeId ||
+        d.previous_episode?.slug ||
         extractSlugFromHref(d.prevEpisode?.href) ||
         null,
       nextEpisodeId:
         d.nextEpisode?.episodeId ||
+        d.next_episode?.slug ||
         extractSlugFromHref(d.nextEpisode?.href) ||
         null,
     };
@@ -443,11 +437,20 @@ export const animeApi = {
 
   getServerEmbedUrl: async (
     serverId: string,
-    source: AnimeSource = 'oploverz'
+    source: AnimeSource = 'otakudesu'
   ): Promise<string> => {
-    const res = await fetchWajik<{ url?: string }>(
-      `/${source}/server/${serverId}`
-    );
-    return res.data?.url || '';
+    const prefix = buildSourcePrefix(source);
+    try {
+      const res = await fetchSanka<Record<string, any>>(
+        `${prefix}/server/${serverId}`
+      );
+      return String(res.data?.url || res.data?.embedUrl || '');
+    } catch {
+      const postRes = await fetchSanka<Record<string, any>>(
+        `${prefix}/server/${serverId}`,
+        { method: 'POST' }
+      );
+      return String(postRes.data?.url || postRes.data?.embedUrl || '');
+    }
   },
 };
