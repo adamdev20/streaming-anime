@@ -95,21 +95,90 @@ export function getLevelProgress(xp: number, level: number) {
   };
 }
 
+function normalizeProfile(
+  userId: string,
+  row?: Record<string, any> | null,
+  authUser?: { email?: string; user_metadata?: Record<string, any> } | null
+): UserProfile {
+  const meta = authUser?.user_metadata || {};
+  const fallbackName =
+    row?.username ||
+    row?.display_name ||
+    row?.full_name ||
+    meta.username ||
+    meta.full_name ||
+    (authUser?.email ? authUser.email.split('@')[0] : 'AnimeWatcher');
+
+  const fallbackAvatar =
+    row?.avatar_url ||
+    meta.avatar_url ||
+    `https://api.dicebear.com/9.x/avataaars/svg?seed=${userId}`;
+
+  return {
+    id: userId,
+    username: String(fallbackName),
+    avatar_url: String(fallbackAvatar),
+    xp: Number(row?.xp ?? 0),
+    weekly_xp: Number(row?.weekly_xp ?? 0),
+    level: Math.max(1, Number(row?.level ?? 1)),
+    total_episodes_watched: Number(row?.total_episodes_watched ?? 0),
+    streak_days: Number(row?.streak_days ?? 0),
+  };
+}
+
 export const userService = {
   getProfile: async (userId: string): Promise<UserProfile | null> => {
-    const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
-    return data;
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (data) {
+      return normalizeProfile(userId, data);
+    }
+
+    // Jika baris belum ada di tabel profiles, ambil dari sesi Auth & buat otomatis
+    const { data: authData } = await supabase.auth.getUser();
+    const authUser = authData?.user?.id === userId ? authData.user : null;
+    const fallbackProfile = normalizeProfile(userId, null, authUser);
+
+    try {
+      await supabase.from('profiles').upsert(
+        {
+          id: userId,
+          username: fallbackProfile.username,
+          avatar_url: fallbackProfile.avatar_url,
+          xp: 0,
+          weekly_xp: 0,
+          level: 1,
+          total_episodes_watched: 0,
+          streak_days: 0,
+        },
+        { onConflict: 'id' }
+      );
+    } catch {
+      // Tetap kembalikan fallbackProfile agar sesi login tidak terblokir
+    }
+
+    return fallbackProfile;
   },
 
   updateProfile: async (userId: string, updates: { username?: string; avatar_url?: string }) => {
     const { data, error } = await supabase
       .from('profiles')
-      .update({ ...updates, updated_at: new Date().toISOString() })
-      .eq('id', userId)
+      .upsert(
+        {
+          id: userId,
+          ...updates,
+        },
+        { onConflict: 'id' }
+      )
       .select()
       .single();
+
     if (error) throw error;
-    return data as UserProfile;
+    return normalizeProfile(userId, data);
   },
 
   uploadAvatar: async (userId: string, file: File): Promise<string> => {
@@ -206,7 +275,9 @@ export const userService = {
       .select('*')
       .order(orderCol, { ascending: false })
       .limit(100);
-    return (data as UserProfile[]) || [];
+    return ((data as Record<string, any>[]) || []).map((row) =>
+      normalizeProfile(row.id, row)
+    );
   },
 
   getWatchlist: async (userId: string): Promise<WatchlistItem[]> => {
