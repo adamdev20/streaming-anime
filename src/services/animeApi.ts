@@ -59,10 +59,26 @@ export interface EpisodeStreamData {
   nextEpisodeId?: string | null;
 }
 
-const API_PREFIX = '/api';
+// Langsung arahkan ke server wajik-anime-api (bisa di-override lewat VITE_ANIME_API_BASE_URL)
+const envVars = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+const API_BASE_URL = (
+  envVars?.VITE_ANIME_API_BASE_URL || 'https://wajik-anime-api.vercel.app'
+).replace(/\/$/, '');
 
 async function fetchWajik<T>(path: string): Promise<WajikResponse<T>> {
-  const res = await fetch(`${API_PREFIX}${path}`);
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    headers: {
+      Accept: 'application/json',
+    },
+  });
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      `Server mengembalikan format non-JSON (${res.status}) pada ${path}. Pastikan Base URL API benar.`
+    );
+  }
+
   const json = await res.json().catch(() => null);
   if (!res.ok || !json || (json.statusCode && json.statusCode >= 400)) {
     throw new Error(
@@ -92,10 +108,12 @@ export const animeApi = {
   getHome: async (source: AnimeSource = 'otakudesu') => {
     const res = await fetchWajik<Record<string, any>>(`/${source}/home`);
     const d = res.data || {};
-    const ongoingRaw =
-      d.ongoing?.animeList || d.recent?.animeList || d.animeList || [];
-    const completedRaw =
-      d.completed?.animeList || d.finished?.animeList || [];
+    const ongoingRaw = Array.isArray(d.ongoing)
+      ? d.ongoing
+      : d.ongoing?.animeList || d.recent?.animeList || d.animeList || [];
+    const completedRaw = Array.isArray(d.completed)
+      ? d.completed
+      : d.completed?.animeList || d.finished?.animeList || [];
 
     return {
       ongoing: normalizeAnimeList(ongoingRaw),
@@ -104,40 +122,48 @@ export const animeApi = {
   },
 
   getOngoing: async (source: AnimeSource = 'otakudesu', page = 1) => {
-    const res = await fetchWajik<{ animeList: unknown[] }>(
+    const res = await fetchWajik<Record<string, any>>(
       `/${source}/ongoing?page=${page}`
     );
+    const listRaw = Array.isArray(res.data)
+      ? res.data
+      : res.data?.animeList || [];
     return {
-      list: normalizeAnimeList(res.data?.animeList),
+      list: normalizeAnimeList(listRaw),
       pagination: res.pagination,
     };
   },
 
   getCompleted: async (source: AnimeSource = 'otakudesu', page = 1) => {
-    const res = await fetchWajik<{ animeList: unknown[] }>(
+    const res = await fetchWajik<Record<string, any>>(
       `/${source}/completed?page=${page}`
     );
+    const listRaw = Array.isArray(res.data)
+      ? res.data
+      : res.data?.animeList || [];
     return {
-      list: normalizeAnimeList(res.data?.animeList),
+      list: normalizeAnimeList(listRaw),
       pagination: res.pagination,
     };
   },
 
   getSchedule: async (source: AnimeSource = 'otakudesu') => {
-    const res = await fetchWajik<{
-      days?: { day: string; animeList: unknown[] }[];
-    }>(`/${source}/schedule`);
-    return (res.data?.days || []).map((d) => ({
+    const res = await fetchWajik<Record<string, any>>(`/${source}/schedule`);
+    const daysRaw = Array.isArray(res.data) ? res.data : res.data?.days || [];
+    return daysRaw.map((d: { day: string; animeList: unknown[] }) => ({
       day: d.day,
       animeList: normalizeAnimeList(d.animeList),
     }));
   },
 
   searchAnime: async (query: string, source: AnimeSource = 'otakudesu') => {
-    const res = await fetchWajik<{ animeList: unknown[] }>(
+    const res = await fetchWajik<Record<string, any>>(
       `/${source}/search?q=${encodeURIComponent(query)}`
     );
-    return normalizeAnimeList(res.data?.animeList);
+    const listRaw = Array.isArray(res.data)
+      ? res.data
+      : res.data?.animeList || [];
+    return normalizeAnimeList(listRaw);
   },
 
   getAnimeDetail: async (
@@ -186,7 +212,6 @@ export const animeApi = {
     const d = res.data || {};
     const qualities: StreamQuality[] = d.server?.qualities || [];
 
-    // Ambil URL default atau otomatis ambil server pertama jika defaultStreamingUrl kosong
     let streamUrl = String(d.defaultStreamingUrl || d.streamingUrl || '');
     if (!streamUrl && qualities.length > 0 && qualities[0].serverList?.length > 0) {
       const firstServerId = qualities[0].serverList[0].serverId;
