@@ -10,6 +10,8 @@ import {
   ListVideo,
   Send,
   Server,
+  Shield,
+  ShieldOff,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -55,6 +57,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const [loadingStream, setLoadingStream] = useState<boolean>(true);
   const [switchingServer, setSwitchingServer] = useState<boolean>(false);
   const [streamError, setStreamError] = useState<string | null>(null);
+  const [blockPopups, setBlockPopups] = useState<boolean>(true);
   const [lightsOff, setLightsOff] = useState(false);
   const [showEpisodeDrawer, setShowEpisodeDrawer] = useState(false);
   const [xpToast, setXpToast] = useState<string | null>(null);
@@ -81,10 +84,11 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
         setStreamData(data);
         setEmbedUrl(data.defaultStreamingUrl || '');
+        setActiveServerId(data.defaultServerId || '');
 
         if (!data.defaultStreamingUrl) {
           setStreamError(
-            'Link stream default tidak tersedia. Silakan pilih salah satu server/resolusi di bawah.'
+            'Link stream tidak tersedia. Silakan pilih salah satu server/resolusi di bawah.'
           );
         }
 
@@ -97,9 +101,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             .then((det) => {
               if (active) setAnimeDetail(det);
             })
-            .catch(() => {
-              // Abaikan jika gagal mengambil daftar episode tambahan
-            });
+            .catch(() => {});
         }
 
         if (profile && targetAnimeId) {
@@ -119,7 +121,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
         setStreamError(
           err instanceof Error
             ? err.message
-            : 'Gagal memuat video episode ini. Coba ganti sumber atau episode lain.'
+            : 'Gagal memuat video episode ini. Coba ganti server atau episode lain.'
         );
       } finally {
         if (active) setLoadingStream(false);
@@ -232,11 +234,17 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
           </div>
         ) : embedUrl ? (
           <iframe
-            key={embedUrl}
+            key={`${embedUrl}-${blockPopups ? 'shield' : 'open'}`}
             src={embedUrl}
             allowFullScreen
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             referrerPolicy="no-referrer"
+            {...(blockPopups
+              ? {
+                  sandbox:
+                    'allow-scripts allow-same-origin allow-forms allow-presentation',
+                }
+              : {})}
             className="w-full h-full border-0"
             title={streamData?.title || 'Anime Player'}
           />
@@ -248,10 +256,31 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
         )}
       </div>
 
-      {/* Helper Bar untuk Direct Link jika Embed Ditolak */}
+      {/* Helper Bar: Anti-Popup Toggle & Direct Link */}
       {embedUrl && (
-        <div className="relative z-40 mt-2.5 flex items-center justify-between px-1 text-xs text-slate-400">
-          <span>Jika layar hitam atau error, coba ganti server di bawah.</span>
+        <div className="relative z-40 mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400">
+          <button
+            type="button"
+            onClick={() => setBlockPopups((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition ${
+              blockPopups
+                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                : 'bg-white/5 border-white/10 text-slate-300'
+            }`}
+          >
+            {blockPopups ? (
+              <>
+                <Shield className="w-3.5 h-3.5" />
+                <span>Anti-Popup Iklan: Aktif</span>
+              </>
+            ) : (
+              <>
+                <ShieldOff className="w-3.5 h-3.5 text-amber-400" />
+                <span>Anti-Popup Iklan: Nonaktif</span>
+              </>
+            )}
+          </button>
+
           <a
             href={embedUrl}
             target="_blank"
