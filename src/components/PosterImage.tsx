@@ -7,13 +7,15 @@ export const FALLBACK_POSTER =
  * Sumber donghua (anichin) sering memblokir hotlink dari domain lain
  * (cek Referer). Urutan percobaan:
  *   1. URL asli tanpa Referer (referrerPolicy="no-referrer")
- *   2. Lewat image proxy publik wsrv.nl
- *   3. Gambar fallback
+ *   2. Proxy sendiri (/api/img, mengirim Referer sumber)
+ *   3. Proxy publik wsrv.nl
+ *   4. Gambar fallback
  */
 function buildSources(src?: string): string[] {
   if (!src) return [FALLBACK_POSTER];
   const list = [src];
   if (/^https?:\/\//i.test(src) && !/wsrv\.nl|unsplash\.com/i.test(src)) {
+    list.push(`/api/img?url=${encodeURIComponent(src)}`);
     list.push(
       `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=600&output=webp`
     );
