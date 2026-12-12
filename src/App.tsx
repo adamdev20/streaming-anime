@@ -22,7 +22,7 @@ type ViewState =
 
 export function App() {
   const [view, setView] = useState<ViewState>({ name: 'home' });
-  const [source, setSource] = useState<AnimeSource>('oploverz');
+  const [source, setSource] = useState<AnimeSource>('otakudesu');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
 
