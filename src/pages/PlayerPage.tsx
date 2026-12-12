@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   Eye,
   Lightbulb,
   ListVideo,
@@ -50,6 +52,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const [animeDetail, setAnimeDetail] = useState<AnimeDetail | null>(null);
   const [embedUrl, setEmbedUrl] = useState<string>('');
   const [activeServerId, setActiveServerId] = useState<string>('');
+  const [loadingStream, setLoadingStream] = useState<boolean>(true);
+  const [switchingServer, setSwitchingServer] = useState<boolean>(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
   const [lightsOff, setLightsOff] = useState(false);
   const [showEpisodeDrawer, setShowEpisodeDrawer] = useState(false);
   const [xpToast, setXpToast] = useState<string | null>(null);
@@ -64,28 +69,60 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   useEffect(() => {
     let active = true;
     setXpClaimed(false);
+    setLoadingStream(true);
+    setStreamError(null);
+    setEmbedUrl('');
+    setActiveServerId('');
 
     async function loadEpisode() {
-      const data = await animeApi.getEpisodeStream(episodeId, source);
-      if (!active) return;
-      setStreamData(data);
-      setEmbedUrl(data.defaultStreamingUrl);
+      try {
+        const data = await animeApi.getEpisodeStream(episodeId, source);
+        if (!active) return;
 
-      if (data.animeId) {
-        animeApi.getAnimeDetail(data.animeId, source).then((det) => {
-          if (active) setAnimeDetail(det);
-        });
-      }
+        setStreamData(data);
+        setEmbedUrl(data.defaultStreamingUrl || '');
 
-      if (profile && data.animeId) {
-        await userService.saveWatchProgress({
-          userId: profile.id,
-          animeId: data.animeId,
-          animeTitle: animeTitle || data.title,
-          posterUrl,
-          episodeId,
-          episodeNumber: data.title,
-        });
+        if (!data.defaultStreamingUrl) {
+          setStreamError(
+            'Link stream default tidak tersedia. Silakan pilih salah satu server/resolusi di bawah.'
+          );
+        }
+
+        const targetAnimeId =
+          data.animeId || episodeId.replace(/-episode-\d+.*$/i, '');
+
+        if (targetAnimeId) {
+          animeApi
+            .getAnimeDetail(targetAnimeId, source)
+            .then((det) => {
+              if (active) setAnimeDetail(det);
+            })
+            .catch(() => {
+              // Abaikan jika gagal mengambil daftar episode tambahan
+            });
+        }
+
+        if (profile && targetAnimeId) {
+          await userService
+            .saveWatchProgress({
+              userId: profile.id,
+              animeId: targetAnimeId,
+              animeTitle: animeTitle || data.title,
+              posterUrl,
+              episodeId,
+              episodeNumber: data.title,
+            })
+            .catch(() => {});
+        }
+      } catch (err: unknown) {
+        if (!active) return;
+        setStreamError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memuat video episode ini. Coba ganti sumber atau episode lain.'
+        );
+      } finally {
+        if (active) setLoadingStream(false);
       }
     }
 
@@ -99,7 +136,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const triggerXpClaim = async () => {
     if (!profile || !streamData || xpClaimed) return;
     try {
-      const res = await userService.claimEpisodeXp(streamData.animeId, episodeId);
+      const targetAnimeId =
+        streamData.animeId || episodeId.replace(/-episode-\d+.*$/i, '');
+      const res = await userService.claimEpisodeXp(targetAnimeId, episodeId);
       setXpClaimed(true);
       if (res.claimed) {
         const freshProfile = await userService.getProfile(profile.id);
@@ -127,8 +166,20 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
   const handleSwitchServer = async (serverId: string) => {
     setActiveServerId(serverId);
-    const url = await animeApi.getServerEmbedUrl(serverId, source);
-    if (url) setEmbedUrl(url);
+    setSwitchingServer(true);
+    setStreamError(null);
+    try {
+      const url = await animeApi.getServerEmbedUrl(serverId, source);
+      if (url) {
+        setEmbedUrl(url);
+      } else {
+        setStreamError('Server ini tidak mengembalikan link video. Coba server lain.');
+      }
+    } catch {
+      setStreamError('Gagal mengganti server streaming. Coba pilih server lain.');
+    } finally {
+      setSwitchingServer(false);
+    }
   };
 
   const loadComments = async () => {
@@ -174,22 +225,47 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
       {/* Video Player Frame */}
       <div className="relative z-40 rounded-[26px] overflow-hidden liquid-glass aspect-video bg-black">
-        {embedUrl ? (
+        {loadingStream || switchingServer ? (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-300 text-sm">
+            <div className="w-7 h-7 border-2 border-[#f47521] border-t-transparent rounded-full animate-spin" />
+            <span>{switchingServer ? 'Menghubungkan server...' : 'Memuat stream video...'}</span>
+          </div>
+        ) : embedUrl ? (
           <iframe
+            key={embedUrl}
             src={embedUrl}
             allowFullScreen
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            referrerPolicy="no-referrer"
             className="w-full h-full border-0"
             title={streamData?.title || 'Anime Player'}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-slate-400 text-sm">
-            Memuat stream video...
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-6 text-center text-slate-300 text-sm">
+            <AlertCircle className="w-6 h-6 text-[#f47521]" />
+            <span>{streamError || 'Stream video belum tersedia.'}</span>
           </div>
         )}
       </div>
 
+      {/* Helper Bar untuk Direct Link jika Embed Ditolak */}
+      {embedUrl && (
+        <div className="relative z-40 mt-2.5 flex items-center justify-between px-1 text-xs text-slate-400">
+          <span>Jika layar hitam atau error, coba ganti server di bawah.</span>
+          <a
+            href={embedUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-[#f47521] hover:underline font-medium"
+          >
+            <span>Buka di Tab Baru</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      )}
+
       {/* Floating Glass Control Dock */}
-      <div className="relative z-40 mt-4 liquid-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="relative z-40 mt-3 liquid-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-base md:text-lg font-display font-bold text-white">
             {streamData?.title || 'Memuat...'}
