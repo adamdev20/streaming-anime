@@ -192,8 +192,11 @@ alter table public.episode_xp_claims enable row level security;
 drop policy if exists "Public profiles viewable by everyone" on public.profiles;
 create policy "Public profiles viewable by everyone" on public.profiles for select using (true);
 
+drop policy if exists "Users can insert own profile" on public.profiles;
+create policy "Users can insert own profile" on public.profiles for insert with check (auth.uid() = id);
+
 drop policy if exists "Users can update own profile" on public.profiles;
-create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id);
+create policy "Users can update own profile" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
 
 drop policy if exists "Manage own watch history" on public.watch_history;
 create policy "Manage own watch history" on public.watch_history for all using (auth.uid() = user_id);

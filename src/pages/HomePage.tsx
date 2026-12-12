@@ -103,12 +103,16 @@ export const HomePage: React.FC<HomePageProps> = ({
       return;
     }
     if (!activeHero) return;
-    const added = await userService.toggleWatchlist(profile.id, {
-      animeId: activeHero.animeId,
-      title: activeHero.title,
-      poster: activeHero.poster,
-    });
-    setBookmarkedHero(added);
+    try {
+      const added = await userService.toggleWatchlist(profile.id, {
+        animeId: activeHero.animeId,
+        title: activeHero.title,
+        poster: activeHero.poster,
+      });
+      setBookmarkedHero(added);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Gagal menyimpan watchlist.');
+    }
   };
 
   return (

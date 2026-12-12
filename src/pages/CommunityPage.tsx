@@ -217,6 +217,7 @@ export const ProfileAndWatchlistPage: React.FC<{
 }) => {
   const [usernameInput, setUsernameInput] = useState(profile?.username || '');
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [customLists, setCustomLists] = useState<CustomList[]>([]);
 
@@ -253,9 +254,12 @@ export const ProfileAndWatchlistPage: React.FC<{
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files?.[0]) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const url = await userService.uploadAvatar(profile.id, e.target.files[0]);
       onProfileUpdated({ ...profile, avatar_url: url });
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan.');
     } finally {
       setSaving(false);
     }
@@ -263,9 +267,12 @@ export const ProfileAndWatchlistPage: React.FC<{
 
   const handleSelectPreset = async (url: string) => {
     setSaving(true);
+    setSaveError(null);
     try {
       const updated = await userService.updateProfile(profile.id, { avatar_url: url });
       onProfileUpdated(updated);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan.');
     } finally {
       setSaving(false);
     }
@@ -275,11 +282,14 @@ export const ProfileAndWatchlistPage: React.FC<{
     e.preventDefault();
     if (!usernameInput.trim()) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const updated = await userService.updateProfile(profile.id, {
         username: usernameInput.trim(),
       });
       onProfileUpdated(updated);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan.');
     } finally {
       setSaving(false);
     }
@@ -292,6 +302,12 @@ export const ProfileAndWatchlistPage: React.FC<{
 
   return (
     <div className="pt-20 sm:pt-24 pb-28 lg:pb-20 px-3 sm:px-4 max-w-5xl mx-auto space-y-6 sm:space-y-8">
+      {saveError && (
+        <div className="liquid-glass rounded-2xl p-4 border-red-500/40 text-xs sm:text-sm text-red-200">
+          {saveError}
+        </div>
+      )}
+
       {/* Liquid Glass Profile Card */}
       {initialSubTab === 'profile' && (
         <div className="liquid-glass rounded-[28px] sm:rounded-[32px] p-5 sm:p-8 flex flex-col md:flex-row items-center gap-5 sm:gap-6">

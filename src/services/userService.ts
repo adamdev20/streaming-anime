@@ -126,6 +126,21 @@ function normalizeProfile(
   };
 }
 
+function toFriendlyError(error: { message?: string; code?: string }): Error {
+  if (error.code === '23505') return new Error('Username sudah dipakai, coba yang lain.');
+  if (error.code === '42501' || /row-level security/i.test(error.message || '')) {
+    return new Error(
+      'Ditolak oleh Supabase (RLS). Jalankan supabase/fix_save_issue.sql di SQL Editor.'
+    );
+  }
+  if (error.code === '23503') {
+    return new Error(
+      'Baris profil belum ada di Supabase. Jalankan supabase/fix_save_issue.sql lalu login ulang.'
+    );
+  }
+  return new Error(error.message || 'Gagal menyimpan ke Supabase.');
+}
+
 export const userService = {
   getProfile: async (userId: string): Promise<UserProfile | null> => {
     const { data } = await supabase
@@ -143,42 +158,55 @@ export const userService = {
     const authUser = authData?.user?.id === userId ? authData.user : null;
     const fallbackProfile = normalizeProfile(userId, null, authUser);
 
-    try {
-      await supabase.from('profiles').upsert(
-        {
-          id: userId,
-          username: fallbackProfile.username,
-          avatar_url: fallbackProfile.avatar_url,
-          xp: 0,
-          weekly_xp: 0,
-          level: 1,
-          total_episodes_watched: 0,
-          streak_days: 0,
-        },
-        { onConflict: 'id' }
+    const { error: insertError } = await supabase.from('profiles').insert({
+      id: userId,
+      username: fallbackProfile.username,
+      avatar_url: fallbackProfile.avatar_url,
+    });
+    if (insertError && insertError.code !== '23505') {
+      // Sesi login tetap jalan, tapi simpan data akan gagal sampai baris profil ada.
+      console.error(
+        '[SnyderStream] Gagal membuat baris profiles. Jalankan supabase/fix_save_issue.sql.',
+        insertError
       );
-    } catch {
-      // Tetap kembalikan fallbackProfile agar sesi login tidak terblokir
     }
 
     return fallbackProfile;
   },
 
   updateProfile: async (userId: string, updates: { username?: string; avatar_url?: string }) => {
+    const clean: { username?: string; avatar_url?: string } = {};
+    if (updates.username !== undefined) clean.username = updates.username.trim();
+    if (updates.avatar_url !== undefined) clean.avatar_url = updates.avatar_url;
+
+    // UPDATE murni: upsert parsial gagal karena kolom username NOT NULL
+    // dan tabel profiles tidak punya policy INSERT.
     const { data, error } = await supabase
       .from('profiles')
-      .upsert(
-        {
-          id: userId,
-          ...updates,
-        },
-        { onConflict: 'id' }
-      )
+      .update({ ...clean, updated_at: new Date().toISOString() })
+      .eq('id', userId)
+      .select()
+      .maybeSingle();
+
+    if (error) throw toFriendlyError(error);
+
+    if (data) return normalizeProfile(userId, data);
+
+    // Baris profil belum ada -> buat dulu, lalu pakai nilai yang diminta.
+    const { data: authData } = await supabase.auth.getUser();
+    const base = normalizeProfile(userId, null, authData?.user);
+    const { data: created, error: insertError } = await supabase
+      .from('profiles')
+      .insert({
+        id: userId,
+        username: clean.username || base.username,
+        avatar_url: clean.avatar_url || base.avatar_url,
+      })
       .select()
       .single();
 
-    if (error) throw error;
-    return normalizeProfile(userId, data);
+    if (insertError) throw toFriendlyError(insertError);
+    return normalizeProfile(userId, created);
   },
 
   uploadAvatar: async (userId: string, file: File): Promise<string> => {
@@ -238,7 +266,7 @@ export const userService = {
     episodeId: string;
     episodeNumber: string;
   }) => {
-    await supabase.from('watch_history').upsert(
+    const { error } = await supabase.from('watch_history').upsert(
       {
         user_id: payload.userId,
         anime_slug: payload.animeId,
@@ -250,6 +278,10 @@ export const userService = {
       },
       { onConflict: 'user_id,anime_slug' }
     );
+    if (error) {
+      console.error('[SnyderStream] Gagal menyimpan riwayat tonton', error);
+      throw toFriendlyError(error);
+    }
   },
 
   claimEpisodeXp: async (animeId: string, episodeId: string) => {
@@ -303,23 +335,27 @@ export const userService = {
     userId: string,
     anime: { animeId: string; title: string; poster: string }
   ) => {
-    const { data: existing } = await supabase
+    const { data: existing, error: selectError } = await supabase
       .from('watchlist')
       .select('id')
       .eq('user_id', userId)
       .eq('anime_slug', anime.animeId)
       .maybeSingle();
+    if (selectError) throw toFriendlyError(selectError);
 
     if (existing) {
-      await supabase.from('watchlist').delete().eq('id', existing.id);
+      const { error } = await supabase.from('watchlist').delete().eq('id', existing.id);
+      if (error) throw toFriendlyError(error);
       return false;
     }
-    await supabase.from('watchlist').insert({
+
+    const { error } = await supabase.from('watchlist').insert({
       user_id: userId,
       anime_slug: anime.animeId,
       anime_title: anime.title,
       poster_url: anime.poster,
     });
+    if (error) throw toFriendlyError(error);
     return true;
   },
 

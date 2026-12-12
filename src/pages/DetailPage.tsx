@@ -93,12 +93,16 @@ export const DetailPage: React.FC<DetailPageProps> = ({
   const handleToggleWatchlist = async () => {
     if (!profile) return onOpenAuth();
     if (!detail) return;
-    const added = await userService.toggleWatchlist(profile.id, {
-      animeId,
-      title: detail.title,
-      poster: detail.poster,
-    });
-    setInWatchlist(added);
+    try {
+      const added = await userService.toggleWatchlist(profile.id, {
+        animeId,
+        title: detail.title,
+        poster: detail.poster,
+      });
+      setInWatchlist(added);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Gagal menyimpan watchlist.');
+    }
   };
 
   const openCustomListModal = async () => {
