@@ -69,11 +69,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
-      <div className="relative w-full max-w-md liquid-glass-heavy rounded-[28px] p-6 md:p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      <div className="relative w-full max-w-md liquid-glass-heavy rounded-[28px] p-5 sm:p-8 max-h-[92vh] overflow-y-auto">
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300"
+          className="absolute top-4 right-4 p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300"
+          aria-label="Tutup"
         >
           <X className="w-4 h-4" />
         </button>
@@ -83,7 +84,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             <Flame className="w-6 h-6 text-white fill-white" />
           </div>
           <h2 className="text-xl font-display font-bold text-white">
-            {isSignUp ? 'Gabung ke LiquidAnime' : 'Selamat Datang Kembali'}
+            {isSignUp ? 'Gabung ke SnyderStream' : 'Selamat Datang Kembali'}
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Simpan riwayat nonton, kumpulkan XP, dan naik ke puncak Leaderboard!

@@ -33,7 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const rank = profile ? getRankTier(profile.level) : null;
 
   // Circular SVG XP ring math
-  const radius = 17;
+  const radius = 16;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = progress
     ? circumference - (progress.percent / 100) * circumference
@@ -41,24 +41,24 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      {/* Desktop & Top Floating Pill Navbar */}
-      <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
-        <nav className="pointer-events-auto liquid-glass-heavy rounded-full px-4 py-2 flex items-center gap-3 md:gap-6 max-w-5xl w-full justify-between">
+      {/* Top Floating Pill Navbar */}
+      <header className="fixed top-3 sm:top-4 inset-x-0 z-50 flex justify-center px-3 sm:px-4 pointer-events-none">
+        <nav className="pointer-events-auto liquid-glass-heavy rounded-full px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2 sm:gap-4 max-w-6xl w-full justify-between">
           {/* Brand Logo */}
           <button
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-2 font-display font-extrabold tracking-tight text-white"
+            className="flex items-center gap-2 font-display font-extrabold tracking-tight text-white shrink-0"
           >
-            <span className="w-8 h-8 rounded-full btn-sunset-glass flex items-center justify-center">
-              <Flame className="w-4 h-4 text-white fill-white" />
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full btn-sunset-glass flex items-center justify-center shrink-0">
+              <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white fill-white" />
             </span>
-            <span className="text-base md:text-lg">
-              Liquid<span className="text-[#f47521]">Anime</span>
+            <span className="text-sm sm:text-base md:text-lg">
+              Snyder<span className="text-[#f47521]">Stream</span>
             </span>
           </button>
 
-          {/* Center Navigation Links */}
-          <div className="hidden md:flex items-center gap-1 bg-white/5 rounded-full p-1 border border-white/10">
+          {/* Desktop Center Navigation Links */}
+          <div className="hidden lg:flex items-center gap-1 bg-white/5 rounded-full p-1 border border-white/10">
             {[
               { id: 'home', label: 'Beranda', icon: Home },
               { id: 'schedule', label: 'Jadwal', icon: Calendar },
@@ -71,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => onNavigate(item.id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 ${
                     isActive
                       ? 'bg-white/15 text-white shadow-sm'
                       : 'text-slate-300 hover:text-white'
@@ -88,33 +88,47 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </div>
 
-          {/* Right Controls: Source Switcher, Search & Circular XP Avatar */}
-          <div className="flex items-center gap-2.5">
-            <select
-              value={source}
-              onChange={(e) => onChangeSource(e.target.value as AnimeSource)}
-              className="bg-white/5 border border-white/15 text-xs text-slate-200 rounded-full px-3 py-1.5 outline-none cursor-pointer hover:bg-white/10 transition"
-              title="Sumber Anime"
+          {/* Right Controls: Anime/Donghua Pill Toggle, Search (Desktop) & XP Profile */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Anime / Donghua Segmented Switcher */}
+            <div
+              role="group"
+              aria-label="Pilih Kategori"
+              className="flex items-center bg-white/5 border border-white/15 rounded-full p-0.5"
             >
-              <option value="otakudesu" className="bg-[#0e1018]">
-                Otakudesu
-              </option>
-              <option value="kuramanime" className="bg-[#0e1018]">
-                Kuramanime
-              </option>
-              <option value="oploverz" className="bg-[#0e1018]">
-                Oploverz
-              </option>
-            </select>
+              <button
+                type="button"
+                onClick={() => onChangeSource('anime')}
+                className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
+                  source === 'anime'
+                    ? 'bg-[#f47521] text-white shadow'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Anime
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeSource('donghua')}
+                className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
+                  source === 'donghua'
+                    ? 'bg-[#f47521] text-white shadow'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Donghua
+              </button>
+            </div>
 
+            {/* Search button (hidden on mobile because Search is in the bottom dock) */}
             <button
               onClick={() => onNavigate('search')}
-              className={`p-2 rounded-full border transition ${
+              className={`hidden md:flex p-2 rounded-full border transition ${
                 activeTab === 'search'
                   ? 'bg-[#f47521] border-[#f47521] text-white'
                   : 'bg-white/5 hover:bg-white/15 border-white/10 text-slate-200'
               }`}
-              aria-label="Cari Anime"
+              aria-label="Cari Judul"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -122,22 +136,21 @@ export const Navbar: React.FC<NavbarProps> = ({
             {profile && progress && rank ? (
               <button
                 onClick={() => onNavigate('profile')}
-                className="flex items-center gap-2.5 pl-1 pr-3 py-0.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 transition"
+                className="flex items-center gap-2 pl-0.5 pr-1 sm:pr-3 py-0.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 transition"
               >
-                <div className="relative w-10 h-10 flex items-center justify-center">
-                  {/* SVG Circular XP Ring */}
-                  <svg className="w-10 h-10 -rotate-90" viewBox="0 0 40 40">
+                <div className="relative w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center">
+                  <svg className="w-8 h-8 sm:w-9 sm:h-9 -rotate-90" viewBox="0 0 38 38">
                     <circle
-                      cx="20"
-                      cy="20"
+                      cx="19"
+                      cy="19"
                       r={radius}
                       fill="transparent"
                       stroke="rgba(255,255,255,0.12)"
                       strokeWidth="2.5"
                     />
                     <circle
-                      cx="20"
-                      cy="20"
+                      cx="19"
+                      cy="19"
                       r={radius}
                       fill="transparent"
                       stroke="#f47521"
@@ -150,14 +163,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <img
                     src={profile.avatar_url}
                     alt={profile.username}
-                    className="absolute w-7 h-7 rounded-full object-cover"
+                    className="absolute w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover"
                   />
-                  <span className="absolute -bottom-0.5 -right-0.5 bg-[#f47521] text-[9px] font-bold px-1.5 rounded-full text-white shadow">
+                  <span className="absolute -bottom-0.5 -right-0.5 bg-[#f47521] text-[8px] sm:text-[9px] font-bold px-1 rounded-full text-white shadow">
                     {profile.level}
                   </span>
                 </div>
                 <div className="hidden sm:block text-left">
-                  <p className="text-xs font-semibold text-white leading-none truncate max-w-[90px]">
+                  <p className="text-xs font-semibold text-white leading-none truncate max-w-[85px]">
                     {profile.username}
                   </p>
                   <p className="text-[10px] text-[#f47521] font-medium mt-0.5">
@@ -168,7 +181,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <button
                 onClick={onOpenAuth}
-                className="btn-sunset-glass text-xs font-semibold text-white px-4 py-2 rounded-full flex items-center gap-1.5"
+                className="btn-sunset-glass text-[11px] sm:text-xs font-semibold text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full flex items-center gap-1.5"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Masuk</span>
@@ -178,10 +191,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
       </header>
 
-      {/* Mobile Bottom Glass Dock */}
-      <nav className="md:hidden fixed bottom-3 inset-x-4 z-50 liquid-glass-heavy rounded-full px-3 py-2 flex items-center justify-around">
+      {/* Mobile & Tablet Bottom Glass Dock */}
+      <nav
+        aria-label="Navigasi Utama"
+        className="lg:hidden fixed bottom-2.5 inset-x-3 z-50 liquid-glass-heavy rounded-[24px] px-1.5 py-1.5 grid grid-cols-6 gap-0.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+      >
         {[
-          { id: 'home', label: 'Home', icon: Home },
+          { id: 'home', label: 'Beranda', icon: Home },
           { id: 'schedule', label: 'Jadwal', icon: Calendar },
           { id: 'search', label: 'Cari', icon: Search },
           { id: 'watchlist', label: 'List', icon: Bookmark },
@@ -196,12 +212,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() =>
                 item.id === 'profile' && !profile ? onOpenAuth() : onNavigate(item.id)
               }
-              className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-full transition ${
-                active ? 'text-[#f47521]' : 'text-slate-400 hover:text-white'
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl transition ${
+                active
+                  ? 'bg-[#f47521]/15 text-[#f47521]'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <Icon className="w-4 h-4" />
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <span className="text-[10px] font-medium leading-none">{item.label}</span>
             </button>
           );
         })}

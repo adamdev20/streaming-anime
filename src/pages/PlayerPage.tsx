@@ -15,7 +15,13 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { AnimeDetail, AnimeSource, EpisodeStreamData, animeApi } from '../services/animeApi';
+import {
+  AnimeDetail,
+  AnimeSource,
+  EpisodeStreamData,
+  StreamServer,
+  animeApi,
+} from '../services/animeApi';
 import { UserProfile, getRankTier, userService } from '../services/userService';
 import { supabase } from '../lib/supabase';
 
@@ -157,7 +163,6 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     }
   };
 
-  // Auto-claim +50 XP after 45 seconds of watching
   useEffect(() => {
     if (!profile || !streamData) return;
     const timer = setTimeout(() => {
@@ -166,12 +171,16 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     return () => clearTimeout(timer);
   }, [profile, streamData, episodeId]);
 
-  const handleSwitchServer = async (serverId: string) => {
-    setActiveServerId(serverId);
+  const handleSwitchServer = async (srv: StreamServer) => {
+    setActiveServerId(srv.serverId);
     setSwitchingServer(true);
     setStreamError(null);
     try {
-      const url = await animeApi.getServerEmbedUrl(serverId, source);
+      const url = await animeApi.getServerEmbedUrl(
+        srv.serverId,
+        source,
+        srv.directUrl
+      );
       if (url) {
         setEmbedUrl(url);
       } else {
@@ -208,7 +217,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   };
 
   return (
-    <div className="pt-24 pb-24 px-4 max-w-6xl mx-auto relative">
+    <div className="pt-20 sm:pt-24 pb-28 lg:pb-20 px-3 sm:px-4 max-w-6xl mx-auto relative">
       {/* Lights-Off Cinema Overlay */}
       {lightsOff && (
         <div
@@ -219,16 +228,16 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
       {/* Level-Up / XP Glass Toast */}
       {xpToast && (
-        <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 liquid-glass-heavy px-5 py-3.5 rounded-2xl flex items-center gap-3 border-[#f47521]/60 animate-bounce">
-          <Sparkles className="w-5 h-5 text-[#f47521]" />
-          <span className="text-xs md:text-sm font-semibold text-white">{xpToast}</span>
+        <div className="fixed bottom-24 lg:bottom-6 right-3 sm:right-6 z-50 liquid-glass-heavy px-4 py-3 rounded-2xl flex items-center gap-2.5 border-[#f47521]/60 animate-bounce max-w-[90vw]">
+          <Sparkles className="w-5 h-5 text-[#f47521] shrink-0" />
+          <span className="text-xs sm:text-sm font-semibold text-white">{xpToast}</span>
         </div>
       )}
 
       {/* Video Player Frame */}
-      <div className="relative z-40 rounded-[26px] overflow-hidden liquid-glass aspect-video bg-black">
+      <div className="relative z-40 rounded-[20px] sm:rounded-[26px] overflow-hidden liquid-glass aspect-video bg-black">
         {loadingStream || switchingServer ? (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-300 text-sm">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-300 text-xs sm:text-sm">
             <div className="w-7 h-7 border-2 border-[#f47521] border-t-transparent rounded-full animate-spin" />
             <span>{switchingServer ? 'Menghubungkan server...' : 'Memuat stream video...'}</span>
           </div>
@@ -246,10 +255,10 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                 }
               : {})}
             className="w-full h-full border-0"
-            title={streamData?.title || 'Anime Player'}
+            title={streamData?.title || 'SnyderStream Player'}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-6 text-center text-slate-300 text-sm">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-5 text-center text-slate-300 text-xs sm:text-sm">
             <AlertCircle className="w-6 h-6 text-[#f47521]" />
             <span>{streamError || 'Stream video belum tersedia.'}</span>
           </div>
@@ -258,11 +267,11 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
       {/* Helper Bar: Anti-Popup Toggle & Direct Link */}
       {embedUrl && (
-        <div className="relative z-40 mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-400">
+        <div className="relative z-40 mt-2.5 flex items-center justify-between gap-2 px-0.5 text-[11px] sm:text-xs text-slate-400">
           <button
             type="button"
             onClick={() => setBlockPopups((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition ${
               blockPopups
                 ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
                 : 'bg-white/5 border-white/10 text-slate-300'
@@ -270,13 +279,13 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
           >
             {blockPopups ? (
               <>
-                <Shield className="w-3.5 h-3.5" />
-                <span>Anti-Popup Iklan: Aktif</span>
+                <Shield className="w-3.5 h-3.5 shrink-0" />
+                <span>Anti-Popup: Aktif</span>
               </>
             ) : (
               <>
-                <ShieldOff className="w-3.5 h-3.5 text-amber-400" />
-                <span>Anti-Popup Iklan: Nonaktif</span>
+                <ShieldOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Anti-Popup: Nonaktif</span>
               </>
             )}
           </button>
@@ -285,35 +294,35 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             href={embedUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[#f47521] hover:underline font-medium"
+            className="inline-flex items-center gap-1 text-[#f47521] hover:underline font-medium py-1"
           >
-            <span>Buka di Tab Baru</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Buka Tab Baru</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </a>
         </div>
       )}
 
       {/* Floating Glass Control Dock */}
-      <div className="relative z-40 mt-3 liquid-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-base md:text-lg font-display font-bold text-white">
+      <div className="relative z-40 mt-3 liquid-glass rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <div className="min-w-0">
+          <h1 className="text-sm sm:text-base md:text-lg font-display font-bold text-white leading-snug line-clamp-2">
             {streamData?.title || 'Memuat...'}
           </h1>
-          <p className="text-xs text-slate-400">{animeTitle}</p>
+          <p className="text-xs text-slate-400 truncate mt-0.5">{animeTitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             disabled={!streamData?.prevEpisodeId}
             onClick={() => streamData?.prevEpisodeId && onSelectEpisode(streamData.prevEpisodeId)}
-            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 disabled:opacity-40 text-xs font-medium flex items-center gap-1"
+            className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 disabled:opacity-40 text-xs font-medium flex items-center gap-1 min-h-[38px]"
           >
             <ChevronLeft className="w-4 h-4" /> Prev
           </button>
 
           <button
             onClick={() => setShowEpisodeDrawer(true)}
-            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-medium flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-medium flex items-center gap-1.5 min-h-[38px]"
           >
             <ListVideo className="w-3.5 h-3.5 text-[#f47521]" />
             <span>Episode</span>
@@ -321,31 +330,31 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
           <button
             onClick={() => setLightsOff(!lightsOff)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 border transition ${
+            className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 border transition min-h-[38px] ${
               lightsOff
                 ? 'bg-[#f47521] text-white border-[#f47521]'
                 : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/15'
             }`}
           >
             <Lightbulb className="w-3.5 h-3.5" />
-            <span>{lightsOff ? 'Nyalakan Lampu' : 'Cinema Mode'}</span>
+            <span>{lightsOff ? 'Lampu On' : 'Cinema'}</span>
           </button>
 
           {profile && (
             <button
               onClick={triggerXpClaim}
               disabled={xpClaimed}
-              className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 disabled:opacity-60 text-xs font-semibold text-emerald-300 flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 disabled:opacity-60 text-xs font-semibold text-emerald-300 flex items-center gap-1.5 min-h-[38px]"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{xpClaimed ? 'XP Diklaim' : 'Selesai (+50 XP)'}</span>
+              <span>{xpClaimed ? 'XP Diklaim' : '+50 XP'}</span>
             </button>
           )}
 
           <button
             disabled={!streamData?.nextEpisodeId}
             onClick={() => streamData?.nextEpisodeId && onSelectEpisode(streamData.nextEpisodeId)}
-            className="px-3.5 py-2 rounded-xl btn-sunset-glass disabled:opacity-40 text-xs font-semibold text-white flex items-center gap-1"
+            className="ml-auto sm:ml-0 px-3.5 py-2 rounded-xl btn-sunset-glass disabled:opacity-40 text-xs font-semibold text-white flex items-center gap-1 min-h-[38px]"
           >
             Next <ChevronRight className="w-4 h-4" />
           </button>
@@ -354,12 +363,12 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
       {/* Multi-Server & Resolution Selector */}
       {streamData && streamData.qualities.length > 0 && (
-        <div className="mt-4 liquid-glass rounded-2xl p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-300 uppercase tracking-wider">
+        <div className="mt-4 liquid-glass rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold text-slate-300 uppercase tracking-wider">
             <Server className="w-4 h-4 text-[#f47521]" />
             <span>Pilih Resolusi & Server Streaming</span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
             {streamData.qualities.map((q) => (
               <div key={q.title} className="bg-white/5 rounded-xl p-3 border border-white/10">
                 <span className="text-xs font-bold text-[#f47521]">{q.title}</span>
@@ -367,8 +376,8 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                   {q.serverList.map((srv) => (
                     <button
                       key={srv.serverId}
-                      onClick={() => handleSwitchServer(srv.serverId)}
-                      className={`px-2.5 py-1 rounded-lg text-xs transition ${
+                      onClick={() => handleSwitchServer(srv)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs transition ${
                         activeServerId === srv.serverId
                           ? 'bg-[#f47521] text-white font-semibold'
                           : 'bg-white/10 hover:bg-white/20 text-slate-200'
@@ -385,7 +394,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
       )}
 
       {/* Episode Comments with Spoiler Guard */}
-      <div className="mt-6 liquid-glass rounded-2xl p-5">
+      <div className="mt-5 sm:mt-6 liquid-glass rounded-2xl p-4 sm:p-5">
         <h2 className="text-sm font-display font-bold text-white mb-4">
           Diskusi Episode ({comments.length})
         </h2>
@@ -397,9 +406,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
               onChange={(e) => setCommentText(e.target.value)}
               placeholder="Tulis pendapatmu tentang episode ini..."
               rows={2}
-              className="w-full bg-white/5 border border-white/15 rounded-xl p-3 text-sm text-white placeholder-slate-400 outline-none focus:border-[#f47521]"
+              className="w-full bg-white/5 border border-white/15 rounded-xl p-3 text-xs sm:text-sm text-white placeholder-slate-400 outline-none focus:border-[#f47521]"
             />
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
@@ -435,11 +444,13 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                 <img
                   src={c.profiles?.avatar_url}
                   alt={c.profiles?.username}
-                  className={`w-9 h-9 rounded-full object-cover ${tier.ringClass}`}
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shrink-0 ${tier.ringClass}`}
                 />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white">{c.profiles?.username}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-xs font-bold text-white truncate">
+                      {c.profiles?.username}
+                    </span>
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded-full border ${tier.badgeClass}`}
                     >
@@ -448,7 +459,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                   </div>
                   <div className="mt-1.5 relative">
                     <p
-                      className={`text-sm text-slate-200 transition ${
+                      className={`text-xs sm:text-sm text-slate-200 transition break-words ${
                         isHidden ? 'blur-md select-none' : ''
                       }`}
                     >
@@ -474,18 +485,18 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
       {/* Slide-over Episode Drawer */}
       {showEpisodeDrawer && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-sm liquid-glass-heavy h-full p-5 flex flex-col">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm">
+          <div className="w-[86vw] max-w-sm liquid-glass-heavy h-full p-5 flex flex-col">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <h3 className="text-sm font-bold text-white">Pilih Episode</h3>
               <button
                 onClick={() => setShowEpisodeDrawer(false)}
-                className="p-1.5 rounded-full bg-white/10 text-slate-300"
+                className="p-2 rounded-full bg-white/10 text-slate-300 hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="mt-4 flex-1 overflow-y-auto space-y-2">
+            <div className="mt-4 flex-1 overflow-y-auto space-y-2 pr-1">
               {(animeDetail?.episodeList || []).map((ep) => (
                 <button
                   key={ep.episodeId}

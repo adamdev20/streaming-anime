@@ -10,6 +10,10 @@
   --glass-highlight: rgba(255, 255, 255, 0.25);
 }
 
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   background-color: var(--bg-obsidian);
   color: #f8fafc;
@@ -29,7 +33,7 @@ body {
 }
 
 .liquid-glass-heavy {
-  background: rgba(13, 15, 23, 0.76);
+  background: rgba(13, 15, 23, 0.82);
   backdrop-filter: blur(36px) saturate(200%);
   -webkit-backdrop-filter: blur(36px) saturate(200%);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -38,7 +42,7 @@ body {
     0 25px 50px -12px rgba(0, 0, 0, 0.85);
 }
 
-/* Tombol CTA Crunchyroll Sunset Glass */
+/* Tombol CTA Sunset Glass */
 .btn-sunset-glass {
   background: linear-gradient(135deg, #f47521 0%, #ff9347 100%);
   box-shadow:
@@ -52,6 +56,15 @@ body {
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.6),
     0 14px 30px -5px rgba(244, 117, 33, 0.7);
+}
+
+/* Hide horizontal scrollbar on mobile pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Custom Scrollbar */

@@ -36,6 +36,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [bookmarkedHero, setBookmarkedHero] = useState(false);
 
+  const categoryLabel = source === 'donghua' ? 'Donghua' : 'Anime';
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -57,7 +59,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         setError(
           err instanceof Error
             ? err.message
-            : `Sumber ${source} sedang gangguan. Coba ganti ke sumber lain di pojok kanan atas.`
+            : `Katalog ${categoryLabel} sedang gangguan. Coba ganti kategori di atas.`
         );
         setLoading(false);
       });
@@ -65,7 +67,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     return () => {
       active = false;
     };
-  }, [source]);
+  }, [source, categoryLabel]);
 
   useEffect(() => {
     if (!profile) {
@@ -109,11 +111,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <div className="pb-24 relative">
+    <div className="pb-28 lg:pb-20 relative">
       {/* Adaptive Ambient Glow from Hero Poster */}
       {activeHero && (
         <div
-          className="pointer-events-none fixed inset-x-0 top-0 h-[520px] opacity-25 blur-[120px] transition-all duration-1000 z-0"
+          className="pointer-events-none fixed inset-x-0 top-0 h-[440px] sm:h-[520px] opacity-25 blur-[120px] transition-all duration-1000 z-0"
           style={{
             backgroundImage: `url(${activeHero.poster})`,
             backgroundSize: 'cover',
@@ -122,10 +124,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         />
       )}
 
-      {/* Error Banner jika sumber API sedang down */}
+      {/* Error Banner */}
       {error && (
-        <div className="relative z-10 pt-24 px-4 max-w-6xl mx-auto">
-          <div className="liquid-glass rounded-2xl p-4 border-red-500/40 flex items-center gap-3 text-xs md:text-sm text-red-200">
+        <div className="relative z-10 pt-20 sm:pt-24 px-3 sm:px-4 max-w-6xl mx-auto">
+          <div className="liquid-glass rounded-2xl p-4 border-red-500/40 flex items-center gap-3 text-xs sm:text-sm text-red-200">
             <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
             <span>{error}</span>
           </div>
@@ -133,21 +135,28 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* Hero Spotlight Carousel */}
-      <section className={`relative z-10 ${error ? 'pt-6' : 'pt-24'} px-4 max-w-6xl mx-auto`}>
+      <section
+        className={`relative z-10 ${
+          error ? 'pt-5' : 'pt-20 sm:pt-24'
+        } px-3 sm:px-4 max-w-6xl mx-auto`}
+      >
         {loading ? (
-          <div className="liquid-glass rounded-[32px] h-[380px] animate-pulse" />
+          <div className="liquid-glass rounded-[28px] sm:rounded-[32px] h-[340px] sm:h-[380px] animate-pulse" />
         ) : (
           activeHero && (
-            <div className="relative liquid-glass rounded-[32px] overflow-hidden p-6 md:p-10 flex flex-col md:flex-row items-center gap-6 md:gap-10">
+            <div className="relative liquid-glass rounded-[28px] sm:rounded-[32px] overflow-hidden p-5 sm:p-8 md:p-10 flex flex-col md:flex-row items-center gap-5 sm:gap-7 md:gap-10">
+              {/* Blurred Background Poster + Dark Scrim */}
               <img
                 src={activeHero.poster}
                 alt=""
-                className="absolute inset-0 w-full h-full object-cover opacity-20 blur-2xl scale-110 pointer-events-none"
+                className="absolute inset-0 w-full h-full object-cover opacity-25 blur-2xl scale-110 pointer-events-none"
               />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#07080C]/90 via-[#07080C]/45 to-transparent pointer-events-none" />
 
+              {/* Poster */}
               <div
                 onClick={() => onSelectAnime(activeHero.animeId)}
-                className="relative z-10 w-44 md:w-56 shrink-0 aspect-[3/4] rounded-[24px] overflow-hidden shadow-2xl border border-white/20 cursor-pointer group"
+                className="relative z-10 w-36 sm:w-44 md:w-56 shrink-0 aspect-[3/4] rounded-[20px] sm:rounded-[24px] overflow-hidden shadow-2xl border border-white/20 cursor-pointer group"
               >
                 <img
                   src={activeHero.poster}
@@ -156,36 +165,38 @@ export const HomePage: React.FC<HomePageProps> = ({
                 />
               </div>
 
-              <div className="relative z-10 flex-1 text-center md:text-left space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f47521]/20 border border-[#f47521]/40 text-[#f47521] text-xs font-semibold">
+              {/* Hero Content */}
+              <div className="relative z-10 flex-1 w-full text-center md:text-left space-y-3 sm:space-y-4">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f47521]/20 border border-[#f47521]/40 text-[#f47521] text-[11px] sm:text-xs font-semibold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Spotlight Musim Ini • {source.toUpperCase()}</span>
+                  <span>Spotlight • {categoryLabel.toUpperCase()}</span>
                 </div>
 
-                <h1 className="text-2xl md:text-4xl font-display font-extrabold text-white leading-tight">
+                <h1 className="text-xl sm:text-3xl md:text-4xl font-display font-extrabold text-white leading-tight line-clamp-2">
                   {activeHero.title}
                 </h1>
 
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs text-slate-300">
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-300">
                   {activeHero.episodes && (
-                    <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10">
+                    <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/10 border border-white/10">
                       Episode {activeHero.episodes}
                     </span>
                   )}
                   {activeHero.releaseDay && (
-                    <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10">
-                      Rilis Setiap {activeHero.releaseDay}
+                    <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/10 border border-white/10">
+                      {activeHero.releaseDay}
                     </span>
                   )}
-                  <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10">
-                    Subtitle Indonesia
+                  <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/10 border border-white/10">
+                    Sub Indo
                   </span>
                 </div>
 
-                <div className="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-3">
+                {/* Action Buttons */}
+                <div className="pt-1 sm:pt-2 flex flex-wrap items-center justify-center md:justify-start gap-2.5 sm:gap-3">
                   <button
                     onClick={() => onSelectAnime(activeHero.animeId)}
-                    className="btn-sunset-glass px-6 py-3 rounded-full text-sm font-bold text-white flex items-center gap-2"
+                    className="btn-sunset-glass px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-bold text-white flex items-center gap-2 min-h-[42px]"
                   >
                     <Play className="w-4 h-4 fill-white" />
                     <span>Mulai Menonton</span>
@@ -193,7 +204,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
                   <button
                     onClick={handleHeroBookmark}
-                    className="px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-semibold text-white flex items-center gap-2 transition"
+                    className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-semibold text-white flex items-center gap-2 transition min-h-[42px]"
                   >
                     {bookmarkedHero ? (
                       <>
@@ -209,30 +220,36 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 </div>
 
+                {/* Carousel Controls */}
                 {spotlightList.length > 1 && (
-                  <div className="pt-3 flex items-center justify-center md:justify-start gap-2">
+                  <div className="pt-2 flex items-center justify-center md:justify-start gap-2">
                     <button
                       onClick={() =>
                         setHeroIndex(
                           (prev) => (prev - 1 + spotlightList.length) % spotlightList.length
                         )
                       }
-                      className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                      aria-label="Sebelumnya"
+                      className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
-                    {spotlightList.map((_, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setHeroIndex(i)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          i === heroIndex ? 'w-7 bg-[#f47521]' : 'w-2 bg-white/25'
-                        }`}
-                      />
-                    ))}
+                    <div className="flex items-center gap-1.5 px-1">
+                      {spotlightList.map((_, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setHeroIndex(i)}
+                          aria-label={`Slide ${i + 1}`}
+                          className={`h-1.5 rounded-full transition-all ${
+                            i === heroIndex ? 'w-7 bg-[#f47521]' : 'w-2 bg-white/25'
+                          }`}
+                        />
+                      ))}
+                    </div>
                     <button
                       onClick={() => setHeroIndex((prev) => (prev + 1) % spotlightList.length)}
-                      className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white"
+                      aria-label="Berikutnya"
+                      className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -244,32 +261,32 @@ export const HomePage: React.FC<HomePageProps> = ({
         )}
       </section>
 
-      {/* Continue Watching Row */}
+      {/* Continue Watching Row (Horizontal snap scroll on mobile, 3-col grid on desktop) */}
       {history.length > 0 && (
-        <section className="relative z-10 mt-10 px-4 max-w-6xl mx-auto">
-          <h2 className="text-lg font-display font-bold text-white mb-4 flex items-center gap-2">
+        <section className="relative z-10 mt-8 sm:mt-10 px-3 sm:px-4 max-w-6xl mx-auto">
+          <h2 className="text-base sm:text-lg font-display font-bold text-white mb-3.5 sm:mb-4 flex items-center gap-2">
             <Play className="w-4 h-4 text-[#f47521] fill-[#f47521]" />
             <span>Lanjutkan Menonton</span>
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="flex md:grid md:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
             {history.slice(0, 6).map((item) => (
               <div
                 key={item.id}
                 onClick={() =>
                   onPlayEpisode(item.episode_slug, item.anime_title, item.poster_url)
                 }
-                className="liquid-glass rounded-2xl p-3 flex items-center gap-3.5 cursor-pointer hover:bg-white/10 transition group"
+                className="min-w-[260px] sm:min-w-[280px] md:min-w-0 snap-start liquid-glass rounded-2xl p-3 flex items-center gap-3.5 cursor-pointer hover:bg-white/10 transition group"
               >
                 <img
                   src={item.poster_url}
                   alt={item.anime_title}
-                  className="w-14 h-20 rounded-xl object-cover shrink-0"
+                  className="w-12 h-16 sm:w-14 sm:h-20 rounded-xl object-cover shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-white truncate group-hover:text-[#f47521] transition">
+                  <p className="text-xs sm:text-sm font-semibold text-white truncate group-hover:text-[#f47521] transition">
                     {item.anime_title}
                   </p>
-                  <p className="text-xs text-[#f47521] font-medium mt-1 truncate">
+                  <p className="text-[11px] sm:text-xs text-[#f47521] font-medium mt-1 truncate">
                     {item.episode_number}
                   </p>
                   <div className="w-full h-1 bg-white/10 rounded-full mt-2 overflow-hidden">
@@ -282,17 +299,17 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
       )}
 
-      {/* Ongoing Anime Section */}
+      {/* Ongoing Section */}
       {ongoing.length > 0 && (
-        <section className="relative z-10 mt-10 px-4 max-w-6xl mx-auto">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-display font-bold text-white flex items-center gap-2">
+        <section className="relative z-10 mt-8 sm:mt-10 px-3 sm:px-4 max-w-6xl mx-auto">
+          <div className="flex items-center justify-between mb-3.5 sm:mb-4">
+            <h2 className="text-base sm:text-lg font-display font-bold text-white flex items-center gap-2">
               <Flame className="w-5 h-5 text-[#f47521]" />
-              <span>Anime Ongoing Terbaru</span>
+              <span>{categoryLabel} Ongoing Terbaru</span>
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {ongoing.map((anime) => (
               <AnimeCard key={anime.animeId} anime={anime} onSelect={onSelectAnime} />
             ))}
@@ -300,13 +317,13 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
       )}
 
-      {/* Completed Anime Section */}
+      {/* Completed Section */}
       {completed.length > 0 && (
-        <section className="relative z-10 mt-12 px-4 max-w-6xl mx-auto">
-          <h2 className="text-lg font-display font-bold text-white mb-4">
-            Completed / Tamat Populer
+        <section className="relative z-10 mt-10 sm:mt-12 px-3 sm:px-4 max-w-6xl mx-auto">
+          <h2 className="text-base sm:text-lg font-display font-bold text-white mb-3.5 sm:mb-4">
+            {categoryLabel} Tamat Populer
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {completed.map((anime) => (
               <AnimeCard key={anime.animeId} anime={anime} onSelect={onSelectAnime} />
             ))}

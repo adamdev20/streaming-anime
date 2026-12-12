@@ -40,12 +40,13 @@ export const DetailPage: React.FC<DetailPageProps> = ({
   const [inWatchlist, setInWatchlist] = useState(false);
   const [historyItem, setHistoryItem] = useState<WatchHistoryItem | null>(null);
   const [watchedSlugs, setWatchedSlugs] = useState<string[]>([]);
+  const [expandSynopsis, setExpandSynopsis] = useState(false);
 
   // Episode explorer controls
   const [epFilter, setEpFilter] = useState('');
   const [ascending, setAscending] = useState(false);
 
-  // Crunchylist modal
+  // Custom List modal
   const [showListModal, setShowListModal] = useState(false);
   const [customLists, setCustomLists] = useState<CustomList[]>([]);
   const [newListTitle, setNewListTitle] = useState('');
@@ -54,6 +55,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setExpandSynopsis(false);
     animeApi.getAnimeDetail(animeId, source).then((data) => {
       if (!active) return;
       setDetail(data);
@@ -98,7 +100,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
     setInWatchlist(added);
   };
 
-  const openCrunchylistModal = async () => {
+  const openCustomListModal = async () => {
     if (!profile) return onOpenAuth();
     const lists = await userService.getCustomLists(profile.id);
     setCustomLists(lists);
@@ -133,13 +135,12 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
   if (loading || !detail) {
     return (
-      <div className="pt-28 px-4 max-w-5xl mx-auto">
-        <div className="liquid-glass rounded-[32px] h-96 animate-pulse" />
+      <div className="pt-22 sm:pt-24 px-3 sm:px-4 max-w-5xl mx-auto">
+        <div className="liquid-glass rounded-[28px] sm:rounded-[32px] h-96 animate-pulse" />
       </div>
     );
   }
 
-  // First episode is usually the last item in Otakudesu descending list
   const firstEpisode =
     detail.episodeList.length > 0
       ? detail.episodeList[detail.episodeList.length - 1]
@@ -151,11 +152,17 @@ export const DetailPage: React.FC<DetailPageProps> = ({
     ? { episodeId: firstEpisode.episodeId, label: 'Tonton Episode 1' }
     : null;
 
+  const isLongSynopsis = detail.synopsis.length > 260;
+  const displayedSynopsis =
+    isLongSynopsis && !expandSynopsis
+      ? `${detail.synopsis.slice(0, 260).trim()}...`
+      : detail.synopsis;
+
   return (
-    <div className="pt-24 pb-24 px-4 max-w-5xl mx-auto relative">
+    <div className="pt-20 sm:pt-24 pb-28 lg:pb-20 px-3 sm:px-4 max-w-5xl mx-auto relative">
       {/* Ambient Poster Glow */}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[480px] opacity-25 blur-[120px] z-0"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[440px] sm:h-[480px] opacity-25 blur-[120px] z-0"
         style={{
           backgroundImage: `url(${detail.poster})`,
           backgroundSize: 'cover',
@@ -165,22 +172,22 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
       <button
         onClick={onBack}
-        className="relative z-10 mb-5 inline-flex items-center gap-2 px-4 py-2 rounded-full liquid-glass text-xs font-semibold text-slate-200 hover:text-white"
+        className="relative z-10 mb-4 inline-flex items-center gap-2 px-4 py-2 rounded-full liquid-glass text-xs font-semibold text-slate-200 hover:text-white"
       >
         <ArrowLeft className="w-4 h-4" /> Kembali
       </button>
 
-      {/* Main Anime Hub Card */}
-      <div className="relative z-10 liquid-glass rounded-[32px] p-6 md:p-8 flex flex-col md:flex-row gap-6 md:gap-8">
+      {/* Main Hub Card */}
+      <div className="relative z-10 liquid-glass rounded-[28px] sm:rounded-[32px] p-5 sm:p-7 md:p-8 flex flex-col md:flex-row gap-5 sm:gap-7 md:gap-8">
         <img
           src={detail.poster}
           alt={detail.title}
-          className="w-48 md:w-60 mx-auto md:mx-0 aspect-[3/4] rounded-[24px] object-cover border border-white/20 shadow-2xl shrink-0"
+          className="w-40 sm:w-48 md:w-60 mx-auto md:mx-0 aspect-[3/4] rounded-[20px] sm:rounded-[24px] object-cover border border-white/20 shadow-2xl shrink-0"
         />
 
-        <div className="flex-1 space-y-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-display font-extrabold text-white">
+        <div className="flex-1 space-y-3.5 sm:space-y-4">
+          <div className="text-center md:text-left">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-display font-extrabold text-white leading-tight">
               {detail.title}
             </h1>
             {detail.japanese && (
@@ -188,47 +195,59 @@ export const DetailPage: React.FC<DetailPageProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
             {detail.score && (
-              <span className="px-3 py-1 rounded-full bg-[#f47521]/20 border border-[#f47521]/40 text-[#f47521] font-bold flex items-center gap-1">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-[#f47521]/20 border border-[#f47521]/40 text-[#f47521] font-bold flex items-center gap-1">
                 <Star className="w-3.5 h-3.5 fill-[#f47521]" /> {detail.score}
               </span>
             )}
             {detail.status && (
-              <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-slate-200">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/10 border border-white/10 text-slate-200">
                 {detail.status}
               </span>
             )}
             {detail.studios && (
-              <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-slate-200">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/10 border border-white/10 text-slate-200">
                 {detail.studios}
               </span>
             )}
             {detail.aired && (
-              <span className="px-3 py-1 rounded-full bg-white/10 border border-white/10 text-slate-200">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-white/10 border border-white/10 text-slate-200">
                 {detail.aired}
               </span>
             )}
           </div>
 
           {/* Genre Pills */}
-          <div className="flex flex-wrap gap-1.5">
-            {detail.genres.map((g) => (
-              <span
-                key={g.genreId}
-                className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300"
+          {detail.genres.length > 0 && (
+            <div className="flex flex-wrap justify-center md:justify-start gap-1.5">
+              {detail.genres.map((g) => (
+                <span
+                  key={g.genreId || g.title}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-slate-300"
+                >
+                  {g.title}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Synopsis with mobile-friendly toggle */}
+          <div className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+            <p>{displayedSynopsis}</p>
+            {isLongSynopsis && (
+              <button
+                type="button"
+                onClick={() => setExpandSynopsis(!expandSynopsis)}
+                className="mt-1.5 text-xs font-semibold text-[#f47521] hover:underline"
               >
-                {g.title}
-              </span>
-            ))}
+                {expandSynopsis ? 'Sembunyikan' : 'Baca selengkapnya'}
+              </button>
+            )}
           </div>
 
-          <p className="text-xs md:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
-            {detail.synopsis}
-          </p>
-
-          {/* Action Buttons: Smart Resume + Watchlist + Crunchylist */}
-          <div className="pt-2 flex flex-wrap items-center gap-3">
+          {/* Action Buttons */}
+          <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
             {smartResumeEpisode && (
               <button
                 onClick={() =>
@@ -238,7 +257,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
                     detail.poster
                   )
                 }
-                className="btn-sunset-glass px-6 py-3 rounded-full text-sm font-bold text-white flex items-center gap-2"
+                className="btn-sunset-glass px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-bold text-white flex items-center gap-2 min-h-[42px]"
               >
                 <Play className="w-4 h-4 fill-white" />
                 <span>{smartResumeEpisode.label}</span>
@@ -247,7 +266,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
             <button
               onClick={handleToggleWatchlist}
-              className="px-4 py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white flex items-center gap-1.5 transition"
+              className="px-4 py-2.5 sm:py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white flex items-center gap-1.5 transition min-h-[42px]"
             >
               {inWatchlist ? (
                 <>
@@ -263,38 +282,38 @@ export const DetailPage: React.FC<DetailPageProps> = ({
             </button>
 
             <button
-              onClick={openCrunchylistModal}
-              className="px-4 py-3 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition"
+              onClick={openCustomListModal}
+              className="px-4 py-2.5 sm:py-3 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition min-h-[42px]"
             >
               <FolderPlus className="w-4 h-4 text-[#f47521]" />
-              <span>+ Crunchylist</span>
+              <span>+ Koleksi</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Episode Explorer */}
-      <div className="relative z-10 mt-8 liquid-glass rounded-[28px] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <h2 className="text-base font-display font-bold text-white">
+      <div className="relative z-10 mt-6 sm:mt-8 liquid-glass rounded-[24px] sm:rounded-[28px] p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-5">
+          <h2 className="text-sm sm:text-base font-display font-bold text-white">
             Daftar Episode ({detail.episodeList.length})
           </h2>
 
-          <div className="flex items-center gap-2">
-            <div className="relative">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:flex-initial">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={epFilter}
                 onChange={(e) => setEpFilter(e.target.value)}
                 placeholder="Cari episode..."
-                className="bg-white/5 border border-white/15 rounded-full pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400 outline-none focus:border-[#f47521] w-36 sm:w-48"
+                className="w-full sm:w-48 bg-white/5 border border-white/15 rounded-full pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400 outline-none focus:border-[#f47521]"
               />
             </div>
 
             <button
               onClick={() => setAscending(!ascending)}
-              className="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-xs text-slate-200 flex items-center gap-1"
+              className="shrink-0 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-xs text-slate-200 flex items-center gap-1"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
               <span>{ascending ? 'Ep 1 → Akhir' : 'Terbaru'}</span>
@@ -302,7 +321,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 max-h-[420px] overflow-y-auto pr-0.5">
           {sortedEpisodes.map((ep) => {
             const isWatched = watchedSlugs.includes(ep.episodeId);
             return (
@@ -318,7 +337,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
                 <span className="text-xs font-medium truncate">{ep.title}</span>
                 {isWatched ? (
                   <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    Watched
+                    Ditonton
                   </span>
                 ) : (
                   <Play className="w-3.5 h-3.5 text-[#f47521] shrink-0" />
@@ -329,12 +348,12 @@ export const DetailPage: React.FC<DetailPageProps> = ({
         </div>
       </div>
 
-      {/* Crunchylist Modal */}
+      {/* Custom List Modal */}
       {showListModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
-          <div className="liquid-glass-heavy rounded-[28px] p-6 w-full max-w-md space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="liquid-glass-heavy rounded-[28px] p-5 sm:p-6 w-full max-w-md space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Simpan ke Crunchylist</h3>
+              <h3 className="text-base font-bold text-white">Simpan ke Koleksi List</h3>
               <button
                 onClick={() => setShowListModal(false)}
                 className="text-xs text-slate-400 hover:text-white"
@@ -361,14 +380,16 @@ export const DetailPage: React.FC<DetailPageProps> = ({
                 </button>
               ))}
               {customLists.length === 0 && (
-                <p className="text-xs text-slate-400">Belum ada Crunchylist. Buat baru di bawah:</p>
+                <p className="text-xs text-slate-400">
+                  Belum ada koleksi list. Buat baru di bawah:
+                </p>
               )}
             </div>
 
             <form onSubmit={handleCreateAndAddList} className="flex gap-2 pt-2">
               <input
                 type="text"
-                placeholder="Nama list baru (misal: Isekai Terbaik)"
+                placeholder="Nama list baru (misal: Favorit 2026)"
                 value={newListTitle}
                 onChange={(e) => setNewListTitle(e.target.value)}
                 className="flex-1 bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#f47521]"

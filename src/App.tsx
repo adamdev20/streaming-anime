@@ -22,7 +22,7 @@ type ViewState =
 
 export function App() {
   const [view, setView] = useState<ViewState>({ name: 'home' });
-  const [source, setSource] = useState<AnimeSource>('otakudesu');
+  const [source, setSource] = useState<AnimeSource>('anime');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
 
@@ -46,6 +46,15 @@ export function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  const handleChangeSource = (nextSource: AnimeSource) => {
+    setSource(nextSource);
+    // Kembali ke beranda jika sedang di detail/player agar tidak terjadi slug mismatch antar katalog
+    if (view.name === 'detail' || view.name === 'player') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setView({ name: 'home' });
+    }
+  };
+
   const handleNavigateTab = (tab: string) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setView({ name: tab } as ViewState);
@@ -67,7 +76,7 @@ export function App() {
         activeTab={view.name}
         onNavigate={handleNavigateTab}
         source={source}
-        onChangeSource={setSource}
+        onChangeSource={handleChangeSource}
         profile={profile}
         onOpenAuth={() => setAuthOpen(true)}
       />
