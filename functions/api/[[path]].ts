@@ -1,5 +1,5 @@
 interface Env {
-  ANIME_API_BASE_URL: string;
+  ANIME_API_BASE_URL?: string;
 }
 
 export const onRequest: PagesFunction<Env> = async (context) => {
@@ -15,8 +15,13 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     });
   }
 
-  const baseUrl = (env.ANIME_API_BASE_URL || 'http://localhost:3001').replace(/\/$/, '');
-  const pathSegments = Array.isArray(params.path) ? params.path.join('/') : params.path || '';
+  const baseUrl = (
+    env.ANIME_API_BASE_URL || 'https://wajik-anime-api.vercel.app'
+  ).replace(/\/$/, '');
+
+  const pathSegments = Array.isArray(params.path)
+    ? params.path.join('/')
+    : params.path || '';
   const incomingUrl = new URL(request.url);
   const targetUrl = `${baseUrl}/${pathSegments}${incomingUrl.search}`;
 
@@ -25,12 +30,14 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       method: 'GET',
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'LiquidAnime-EdgeProxy/1.0',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
       },
     });
 
     const body = await response.text();
-    const isPlayerEndpoint = pathSegments.includes('episode') || pathSegments.includes('server');
+    const isPlayerEndpoint =
+      pathSegments.includes('episode') || pathSegments.includes('server');
 
     return new Response(body, {
       status: response.status,
@@ -42,12 +49,12 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           : 'no-store',
       },
     });
-  } catch {
+  } catch (err) {
     return new Response(
       JSON.stringify({
         statusCode: 502,
         statusMessage: 'Bad Gateway',
-        message: 'Upstream wajik-anime-api unreachable. Check ANIME_API_BASE_URL.',
+        message: `Gagal terhubung ke ${targetUrl}`,
         data: null,
       }),
       {
