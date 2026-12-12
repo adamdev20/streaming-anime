@@ -127,18 +127,30 @@ function normalizeProfile(
 }
 
 function toFriendlyError(error: { message?: string; code?: string }): Error {
+  const raw = `[${error.code || 'no-code'}] ${error.message || 'unknown error'}`;
+  console.error('[SnyderStream] Supabase error', error);
+
   if (error.code === '23505') return new Error('Username sudah dipakai, coba yang lain.');
-  if (error.code === '42501' || /row-level security/i.test(error.message || '')) {
-    return new Error(
-      'Ditolak oleh Supabase (RLS). Jalankan supabase/fix_save_issue.sql di SQL Editor.'
-    );
-  }
   if (error.code === '23503') {
-    return new Error(
-      'Baris profil belum ada di Supabase. Jalankan supabase/fix_save_issue.sql lalu login ulang.'
-    );
+    return new Error(`Baris profil belum ada di Supabase. ${raw}`);
   }
-  return new Error(error.message || 'Gagal menyimpan ke Supabase.');
+  if (/permission denied for/i.test(error.message || '')) {
+    return new Error(`Tabel belum diberi GRANT (jalankan reset_and_setup.sql). ${raw}`);
+  }
+  if (/row-level security/i.test(error.message || '')) {
+    return new Error(`Ditolak RLS (policy belum ada / belum login). ${raw}`);
+  }
+  if (/invalid api key|jwt/i.test(error.message || '')) {
+    return new Error(`API key / sesi Supabase tidak valid. ${raw}`);
+  }
+  return new Error(raw);
+}
+
+async function requireSession(userId: string) {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session || data.session.user.id !== userId) {
+    throw new Error('Sesi login Supabase tidak ditemukan / kedaluwarsa. Logout lalu login ulang.');
+  }
 }
 
 export const userService = {
@@ -175,6 +187,7 @@ export const userService = {
   },
 
   updateProfile: async (userId: string, updates: { username?: string; avatar_url?: string }) => {
+    await requireSession(userId);
     const clean: { username?: string; avatar_url?: string } = {};
     if (updates.username !== undefined) clean.username = updates.username.trim();
     if (updates.avatar_url !== undefined) clean.avatar_url = updates.avatar_url;
@@ -335,6 +348,7 @@ export const userService = {
     userId: string,
     anime: { animeId: string; title: string; poster: string }
   ) => {
+    await requireSession(userId);
     const { data: existing, error: selectError } = await supabase
       .from('watchlist')
       .select('id')
