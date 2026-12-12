@@ -66,6 +66,9 @@ const API_BASE_URL = (
   envVars?.VITE_ANIME_API_BASE_URL || 'https://wajik-anime-api.vercel.app'
 ).replace(/\/$/, '');
 
+// Simpan metadata card agar halaman detail tidak pernah kehilangan judul/poster
+const animeMetaCache = new Map<string, AnimeSummary>();
+
 async function fetchWajik<T>(path: string): Promise<WajikResponse<T>> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     headers: {
@@ -100,17 +103,22 @@ function normalizeAnimeList(raw: unknown): AnimeSummary[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((item: Record<string, unknown>) => {
-      const slug =
+      const slug = String(
         item.animeId ||
-        item.slug ||
-        item.id ||
-        extractSlugFromHref(item.href);
+          item.slug ||
+          item.id ||
+          extractSlugFromHref(item.href) ||
+          ''
+      );
 
-      return {
+      const summary: AnimeSummary = {
         title: String(item.title || 'Untitled').replace(/\s+/g, ' ').trim(),
         poster: String(item.poster || ''),
-        episodes: item.episodes ? String(item.episodes) : undefined,
-        animeId: String(slug || ''),
+        episodes:
+          item.episodes || item.episode
+            ? String(item.episodes || item.episode)
+            : undefined,
+        animeId: slug,
         latestReleaseDate:
           item.latestReleaseDate || item.releaseTime
             ? String(item.latestReleaseDate || item.releaseTime)
@@ -119,8 +127,81 @@ function normalizeAnimeList(raw: unknown): AnimeSummary[] {
         score: item.score ? String(item.score) : undefined,
         status: item.status ? String(item.status) : undefined,
       };
+
+      if (slug) {
+        animeMetaCache.set(slug, summary);
+      }
+      return summary;
     })
     .filter((item) => Boolean(item.animeId));
+}
+
+function extractSynopsis(rawSynopsis: unknown): string {
+  if (typeof rawSynopsis === 'string' && rawSynopsis.trim()) {
+    return rawSynopsis.trim();
+  }
+  if (
+    rawSynopsis &&
+    typeof rawSynopsis === 'object' &&
+    Array.isArray((rawSynopsis as { paragraphs?: unknown[] }).paragraphs)
+  ) {
+    const joined = (rawSynopsis as { paragraphs: unknown[] }).paragraphs
+      .map((p) => String(p || '').trim())
+      .filter(Boolean)
+      .join('\n\n');
+    if (joined) return joined;
+  }
+  return '';
+}
+
+function mapDetailObject(
+  d: Record<string, any>,
+  cached?: AnimeSummary
+): AnimeDetail {
+  const title = String(d.title || d.name || cached?.title || 'Unknown Title')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const poster = String(
+    d.poster || d.image || d.thumbnail || d.cover || cached?.poster || ''
+  );
+  const synopsis =
+    extractSynopsis(d.synopsis || d.description) || 'Sinopsis belum tersedia.';
+
+  const rawEpisodes = Array.isArray(d.episodeList)
+    ? d.episodeList
+    : Array.isArray(d.episodes)
+    ? d.episodes
+    : [];
+
+  return {
+    title,
+    poster,
+    japanese: d.japanese ? String(d.japanese) : undefined,
+    score: d.score || cached?.score ? String(d.score || cached?.score) : undefined,
+    status:
+      d.status || cached?.status ? String(d.status || cached?.status) : undefined,
+    studios: d.studios ? String(d.studios) : undefined,
+    aired: d.aired ? String(d.aired) : undefined,
+    episodes: d.episodes && !Array.isArray(d.episodes) ? d.episodes : cached?.episodes,
+    synopsis,
+    genres: Array.isArray(d.genreList) ? d.genreList : [],
+    episodeList: rawEpisodes
+      .map((ep: Record<string, unknown>) => ({
+        title: String(ep.title || 'Episode').replace(/\s+/g, ' ').trim(),
+        episodeId: String(
+          ep.episodeId || ep.slug || ep.id || extractSlugFromHref(ep.href) || ''
+        ),
+      }))
+      .filter((ep) => Boolean(ep.episodeId)),
+  };
+}
+
+function hasValidAnimeData(d: Record<string, any>): boolean {
+  const hasTitle = Boolean(String(d.title || d.name || '').trim());
+  const hasEpisodes =
+    (Array.isArray(d.episodeList) && d.episodeList.length > 0) ||
+    (Array.isArray(d.episodes) && d.episodes.length > 0);
+  return hasTitle && hasEpisodes;
 }
 
 export const animeApi = {
@@ -146,26 +227,17 @@ export const animeApi = {
     let ongoing = normalizeAnimeList(ongoingRaw);
     let completed = normalizeAnimeList(completedRaw);
 
-    // Jika endpoint /home belum memisahkan daftar seri ongoing/completed (seperti Oploverz),
-    // ambil daftar seri langsung dari /ongoing dan /completed agar halaman detail selalu valid
     if (!d.ongoing && !d.completed) {
       const [ongoingRes, completedRes] = await Promise.all([
         animeApi.getOngoing(source, 1).catch(() => ({ list: [] as AnimeSummary[] })),
         animeApi.getCompleted(source, 1).catch(() => ({ list: [] as AnimeSummary[] })),
       ]);
 
-      if (ongoingRes.list.length > 0) {
-        ongoing = ongoingRes.list;
-      }
-      if (completedRes.list.length > 0) {
-        completed = completedRes.list;
-      }
+      if (ongoingRes.list.length > 0) ongoing = ongoingRes.list;
+      if (completedRes.list.length > 0) completed = completedRes.list;
     }
 
-    return {
-      ongoing,
-      completed,
-    };
+    return { ongoing, completed };
   },
 
   getOngoing: async (source: AnimeSource = 'oploverz', page = 1) => {
@@ -217,71 +289,103 @@ export const animeApi = {
     animeId: string,
     source: AnimeSource = 'oploverz'
   ): Promise<AnimeDetail> => {
-    let res: WajikResponse<Record<string, any>> | null = null;
+    const cached = animeMetaCache.get(animeId);
+    const strippedSlug = animeId.replace(/-episode-\d+.*$/i, '');
 
-    try {
-      res = await fetchWajik<Record<string, any>>(
-        `/${source}/anime/${animeId}`
-      );
-    } catch (err) {
-      // Fallback jika slug yang diklik adalah slug episode (misal: one-piece-episode-1180-subtitle-indonesia)
-      const strippedSlug = animeId.replace(/-episode-\d+.*$/i, '');
-      if (strippedSlug && strippedSlug !== animeId) {
-        try {
-          res = await fetchWajik<Record<string, any>>(
-            `/${source}/anime/${strippedSlug}`
-          );
-        } catch {
-          const epRes = await fetchWajik<Record<string, any>>(
-            `/${source}/episode/${animeId}`
-          );
-          const epData = epRes.data || {};
-          return {
-            title: String(epData.title || animeId),
-            poster: String(epData.poster || ''),
-            synopsis: 'Langsung putar episode di bawah ini.',
-            genres: [],
-            episodeList: [
-              {
-                title: String(epData.title || 'Tonton Episode'),
-                episodeId: animeId,
-              },
-            ],
-          };
+    // 1. Coba endpoint detail anime utama (termasuk slug seri tanpa "-episode-xx")
+    const candidateSlugs =
+      strippedSlug && strippedSlug !== animeId
+        ? [strippedSlug, animeId]
+        : [animeId];
+
+    for (const slug of candidateSlugs) {
+      try {
+        const res = await fetchWajik<Record<string, any>>(
+          `/${source}/anime/${slug}`
+        );
+        const d = res?.data?.details || res?.data?.anime || res?.data || {};
+        if (hasValidAnimeData(d)) {
+          return mapDetailObject(d, cached);
         }
-      } else {
-        throw err;
+      } catch {
+        // Lanjut ke kandidat berikutnya
       }
     }
 
-    const d = res?.data || {};
-    const rawSynopsis = d.synopsis;
-    const synopsisText =
-      typeof rawSynopsis === 'string'
-        ? rawSynopsis
-        : Array.isArray(rawSynopsis?.paragraphs)
-        ? rawSynopsis.paragraphs.join('\n\n')
-        : 'Sinopsis belum tersedia.';
+    // 2. Fallback jika item berasal dari feed episode (seperti Oploverz /home)
+    const epRes = await fetchWajik<Record<string, any>>(
+      `/${source}/episode/${animeId}`
+    );
+    const epData = epRes?.data || {};
+
+    // Jika respons episode punya animeId induk yang valid, coba fetch sekali lagi
+    const parentId = String(
+      epData.animeId || extractSlugFromHref(epData.animeHref) || ''
+    );
+    if (parentId && parentId !== animeId) {
+      try {
+        const parentRes = await fetchWajik<Record<string, any>>(
+          `/${source}/anime/${parentId}`
+        );
+        const pd =
+          parentRes?.data?.details || parentRes?.data?.anime || parentRes?.data || {};
+        if (hasValidAnimeData(pd)) {
+          return mapDetailObject(pd, cached);
+        }
+      } catch {
+        // Gunakan data episode langsung
+      }
+    }
+
+    const baseTitle = String(epData.title || cached?.title || animeId)
+      .replace(/\s+/g, ' ')
+      .trim();
+    const cleanSeriesTitle = baseTitle
+      .replace(/\s*Episode\s*\d+.*$/i, '')
+      .trim();
+
+    const episodes: { title: string; episodeId: string }[] = [];
+
+    const nextId = String(
+      epData.nextEpisode?.episodeId ||
+        extractSlugFromHref(epData.nextEpisode?.href) ||
+        ''
+    );
+    if (nextId) {
+      episodes.push({
+        title: String(epData.nextEpisode?.title || 'Episode Berikutnya'),
+        episodeId: nextId,
+      });
+    }
+
+    episodes.push({
+      title: baseTitle,
+      episodeId: animeId,
+    });
+
+    const prevId = String(
+      epData.prevEpisode?.episodeId ||
+        extractSlugFromHref(epData.prevEpisode?.href) ||
+        ''
+    );
+    if (prevId) {
+      episodes.push({
+        title: String(epData.prevEpisode?.title || 'Episode Sebelumnya'),
+        episodeId: prevId,
+      });
+    }
 
     return {
-      title: String(d.title || 'Unknown Title').replace(/\s+/g, ' ').trim(),
-      poster: String(d.poster || ''),
-      japanese: d.japanese ? String(d.japanese) : undefined,
-      score: d.score ? String(d.score) : undefined,
-      status: d.status ? String(d.status) : undefined,
-      studios: d.studios ? String(d.studios) : undefined,
-      aired: d.aired ? String(d.aired) : undefined,
-      episodes: d.episodes,
-      synopsis: synopsisText,
-      genres: Array.isArray(d.genreList) ? d.genreList : [],
-      episodeList: Array.isArray(d.episodeList)
-        ? d.episodeList.map((ep: Record<string, unknown>) => ({
-            title: String(ep.title || 'Episode'),
-            episodeId: String(
-              ep.episodeId || ep.slug || ep.id || extractSlugFromHref(ep.href) || ''
-            ),
-          }))
-        : [],
+      title: cleanSeriesTitle || baseTitle,
+      poster: String(epData.poster || cached?.poster || ''),
+      status: cached?.status || 'Ongoing',
+      score: cached?.score,
+      episodes: cached?.episodes,
+      synopsis:
+        extractSynopsis(epData.synopsis) ||
+        `Streaming ${baseTitle} Subtitle Indonesia.`,
+      genres: Array.isArray(epData.genreList) ? epData.genreList : [],
+      episodeList: episodes,
     };
   },
 
@@ -293,9 +397,25 @@ export const animeApi = {
       `/${source}/episode/${episodeId}`
     );
     const d = res.data || {};
-    const qualities: StreamQuality[] = d.server?.qualities || [];
+    const rawQualities = d.server?.qualities || d.qualities || [];
 
-    let streamUrl = String(d.defaultStreamingUrl || d.streamingUrl || '');
+    const qualities: StreamQuality[] = Array.isArray(rawQualities)
+      ? rawQualities.map((q: Record<string, any>) => ({
+          title: String(q.title || 'Default'),
+          serverList: Array.isArray(q.serverList)
+            ? q.serverList.map((s: Record<string, any>) => ({
+                title: String(s.title || 'Server'),
+                serverId: String(
+                  s.serverId || s.id || extractSlugFromHref(s.href) || ''
+                ),
+              }))
+            : [],
+        }))
+      : [];
+
+    let streamUrl = String(
+      d.defaultStreamingUrl || d.streamingUrl || d.embedUrl || ''
+    );
     if (
       !streamUrl &&
       qualities.length > 0 &&
@@ -310,8 +430,14 @@ export const animeApi = {
       animeId: String(d.animeId || ''),
       defaultStreamingUrl: streamUrl,
       qualities,
-      prevEpisodeId: d.prevEpisode?.episodeId || null,
-      nextEpisodeId: d.nextEpisode?.episodeId || null,
+      prevEpisodeId:
+        d.prevEpisode?.episodeId ||
+        extractSlugFromHref(d.prevEpisode?.href) ||
+        null,
+      nextEpisodeId:
+        d.nextEpisode?.episodeId ||
+        extractSlugFromHref(d.nextEpisode?.href) ||
+        null,
     };
   },
 
