@@ -1,3 +1,4 @@
+
 export type AnimeSource = 'anime' | 'donghua';
 
 export interface WajikResponse<T> {
@@ -89,6 +90,7 @@ async function fetchSanka<T>(
   });
 
   const contentType = res.headers.get('content-type') || '';
+
   if (!contentType.includes('application/json')) {
     throw new Error(
       `Server mengembalikan respons non-JSON (${res.status}) pada ${path}.`
@@ -96,11 +98,13 @@ async function fetchSanka<T>(
   }
 
   const json = await res.json().catch(() => null);
+
   const isErrorStatus =
     !res.ok ||
     !json ||
     (typeof json.statusCode === 'number' && json.statusCode >= 400) ||
-    (typeof json.status === 'string' && json.status.toLowerCase() === 'error');
+    (typeof json.status === 'string' &&
+      json.status.toLowerCase() === 'error');
 
   if (isErrorStatus) {
     throw new Error(
@@ -108,7 +112,20 @@ async function fetchSanka<T>(
     );
   }
 
-  return json;
+  // Mendukung respons dengan maupun tanpa wrapper data.
+  // API Donghua Sanka menggunakan struktur JSON langsung di root.
+  if (
+    typeof json === 'object' &&
+    json !== null &&
+    json.data === undefined
+  ) {
+    return {
+      ...json,
+      data: json,
+    } as WajikResponse<T>;
+  }
+
+  return json as WajikResponse<T>;
 }
 
 function extractSlugFromHref(href: unknown): string {
@@ -120,6 +137,7 @@ function extractSlugFromHref(href: unknown): string {
 
 function normalizeAnimeList(raw: unknown): AnimeSummary[] {
   if (!Array.isArray(raw)) return [];
+
   return raw
     .map((item: Record<string, unknown>) => {
       const slug = String(
@@ -127,7 +145,9 @@ function normalizeAnimeList(raw: unknown): AnimeSummary[] {
           item.donghuaId ||
           item.slug ||
           item.id ||
-          extractSlugFromHref(item.href || item.otakudesu_url || item.anichin_url) ||
+          extractSlugFromHref(
+            item.href || item.otakudesu_url || item.anichin_url
+          ) ||
           ''
       );
 
@@ -164,6 +184,7 @@ function normalizeAnimeList(raw: unknown): AnimeSummary[] {
       if (slug) {
         animeMetaCache.set(slug, summary);
       }
+
       return summary;
     })
     .filter((item) => Boolean(item.animeId));
@@ -173,6 +194,7 @@ function extractSynopsis(rawSynopsis: unknown): string {
   if (typeof rawSynopsis === 'string' && rawSynopsis.trim()) {
     return rawSynopsis.trim();
   }
+
   if (
     rawSynopsis &&
     typeof rawSynopsis === 'object' &&
@@ -182,8 +204,10 @@ function extractSynopsis(rawSynopsis: unknown): string {
       .map((p) => String(p || '').trim())
       .filter(Boolean)
       .join('\n\n');
+
     if (joined) return joined;
   }
+
   return '';
 }
 
@@ -222,18 +246,24 @@ function normalizeQualities(d: Record<string, any>): StreamQuality[] {
     [];
 
   if (Array.isArray(rawQualities)) {
-    // Cek jika array langsung berisi daftar server (umum pada endpoint Donghua)
     const isFlatServerList =
       rawQualities.length > 0 &&
       !Array.isArray(rawQualities[0]?.serverList) &&
       !Array.isArray(rawQualities[0]?.servers) &&
-      (rawQualities[0]?.url || rawQualities[0]?.embedUrl || rawQualities[0]?.serverId);
+      (rawQualities[0]?.url ||
+        rawQualities[0]?.embedUrl ||
+        rawQualities[0]?.serverId);
 
     if (isFlatServerList) {
       const mapped = rawQualities
-        .map((s: Record<string, any>, idx: number) => mapServerItem(s, idx))
+        .map((s: Record<string, any>, idx: number) =>
+          mapServerItem(s, idx)
+        )
         .filter((s: StreamServer) => Boolean(s.serverId));
-      return mapped.length > 0 ? [{ title: 'Server Tersedia', serverList: mapped }] : [];
+
+      return mapped.length > 0
+        ? [{ title: 'Server Tersedia', serverList: mapped }]
+        : [];
     }
 
     return rawQualities
@@ -243,10 +273,13 @@ function normalizeQualities(d: Record<string, any>): StreamQuality[] {
           : Array.isArray(q.servers)
           ? q.servers
           : [];
+
         return {
           title: String(q.title || q.quality || 'Default'),
           serverList: list
-            .map((s: Record<string, any>, idx: number) => mapServerItem(s, idx))
+            .map((s: Record<string, any>, idx: number) =>
+              mapServerItem(s, idx)
+            )
             .filter((s: StreamServer) => Boolean(s.serverId)),
         };
       })
@@ -259,7 +292,9 @@ function normalizeQualities(d: Record<string, any>): StreamQuality[] {
         title: qualityName,
         serverList: Array.isArray(servers)
           ? servers
-              .map((s: Record<string, any>, idx: number) => mapServerItem(s, idx))
+              .map((s: Record<string, any>, idx: number) =>
+                mapServerItem(s, idx)
+              )
               .filter((s: StreamServer) => Boolean(s.serverId))
           : [],
       }))
@@ -284,9 +319,16 @@ function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
 
   const serverWeight = (title: string): number => {
     if (/desustream/i.test(title)) return -100;
-    if (/odstream|blogger|pdrain|pixeldrain|mp4upload|mega|ok\.ru|dailymotion/i.test(title))
+
+    if (
+      /odstream|blogger|pdrain|pixeldrain|mp4upload|mega|ok\.ru|dailymotion/i.test(
+        title
+      )
+    )
       return 10;
+
     if (/vidhide|filemoon|streamwish|kraken|ruby/i.test(title)) return 5;
+
     return 1;
   };
 
@@ -295,10 +337,12 @@ function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
   );
 
   const candidates: StreamServer[] = [];
+
   for (const q of sortedQualities) {
     const sortedServers = [...q.serverList].sort(
       (a, b) => serverWeight(b.title) - serverWeight(a.title)
     );
+
     for (const srv of sortedServers) {
       if (!/desustream/i.test(srv.title)) {
         candidates.push(srv);
@@ -350,11 +394,14 @@ export const animeApi = {
 
   getOngoing: async (source: AnimeSource = 'anime', page = 1) => {
     const prefix = buildSourcePrefix(source);
+
     const path =
       source === 'anime'
         ? `/ongoing-anime?page=${page}`
-        : `${prefix}/ongoing?page=${page}`;
+        : `${prefix}/ongoing/${page}`;
+
     const res = await fetchSanka<Record<string, any>>(path);
+
     const listRaw = Array.isArray(res.data)
       ? res.data
       : res.data?.animeList ||
@@ -362,6 +409,7 @@ export const animeApi = {
         res.data?.ongoing_anime ||
         res.data?.ongoing_donghua ||
         [];
+
     return {
       list: normalizeAnimeList(listRaw),
       pagination: res.pagination,
@@ -370,11 +418,14 @@ export const animeApi = {
 
   getCompleted: async (source: AnimeSource = 'anime', page = 1) => {
     const prefix = buildSourcePrefix(source);
+
     const path =
       source === 'anime'
         ? `/complete-anime?page=${page}`
-        : `${prefix}/completed?page=${page}`;
+        : `${prefix}/completed/${page}`;
+
     const res = await fetchSanka<Record<string, any>>(path);
+
     const listRaw = Array.isArray(res.data)
       ? res.data
       : res.data?.animeList ||
@@ -382,6 +433,7 @@ export const animeApi = {
         res.data?.complete_anime ||
         res.data?.completed_donghua ||
         [];
+
     return {
       list: normalizeAnimeList(listRaw),
       pagination: res.pagination,
@@ -428,6 +480,7 @@ export const animeApi = {
     const primaryPath = `${prefix}/search/${encodeURIComponent(query)}`;
 
     let res: WajikResponse<Record<string, any>>;
+
     try {
       res = await fetchSanka<Record<string, any>>(primaryPath);
     } catch (err) {
@@ -446,6 +499,7 @@ export const animeApi = {
         res.data?.donghuaList ||
         res.data?.search_results ||
         [];
+
     return normalizeAnimeList(listRaw);
   },
 
@@ -456,20 +510,20 @@ export const animeApi = {
     const prefix = buildSourcePrefix(source);
     const cached = animeMetaCache.get(animeId);
 
-    let res: WajikResponse<Record<string, any>>;
-    try {
-      res = await fetchSanka<Record<string, any>>(`${prefix}/anime/${animeId}`);
-    } catch (err) {
-      if (source === 'donghua') {
-        res = await fetchSanka<Record<string, any>>(
-          `${prefix}/detail/${animeId}`
-        );
-      } else {
-        throw err;
-      }
-    }
+    // Donghua menggunakan endpoint /donghua/detail/:slug.
+    const detailPath =
+      source === 'donghua'
+        ? `${prefix}/detail/${animeId}`
+        : `${prefix}/anime/${animeId}`;
 
-    const d = res.data?.details || res.data?.anime || res.data?.donghua || res.data || {};
+    const res = await fetchSanka<Record<string, any>>(detailPath);
+
+    const d =
+      res.data?.details ||
+      res.data?.anime ||
+      res.data?.donghua ||
+      res.data ||
+      {};
 
     const rawEpisodes = Array.isArray(d.episodeList)
       ? d.episodeList
@@ -491,48 +545,61 @@ export const animeApi = {
       title: String(d.title || cached?.title || 'Unknown Title')
         .replace(/\s+/g, ' ')
         .trim(),
+
       poster: String(d.poster || d.thumb || cached?.poster || ''),
+
       japanese:
         d.japanese || d.japanese_title || d.native
           ? String(d.japanese || d.japanese_title || d.native)
           : undefined,
+
       score:
         d.score || d.rating || cached?.score
           ? String(d.score || d.rating || cached?.score)
           : undefined,
+
       status:
         d.status || cached?.status
           ? String(d.status || cached?.status)
           : undefined,
+
       studios:
         d.studios || d.studio
           ? String(d.studios || d.studio)
           : undefined,
+
       aired:
         d.aired || d.release_date || d.released
           ? String(d.aired || d.release_date || d.released)
           : undefined,
+
       episodes:
         !Array.isArray(d.episodes)
           ? d.episodes || d.total_episode || cached?.episodes
           : cached?.episodes || d.episodes.length,
+
       synopsis:
         extractSynopsis(d.synopsis || d.description) ||
         'Sinopsis belum tersedia.',
+
       genres: rawGenres.map((g: Record<string, unknown>) => ({
         title: String(g.title || g.name || ''),
         genreId: String(g.genreId || g.slug || g.id || ''),
       })),
+
       episodeList: rawEpisodes
         .map((ep: Record<string, unknown>) => ({
           title: String(ep.title || ep.episode || 'Episode')
             .replace(/\s+/g, ' ')
             .trim(),
+
           episodeId: String(
             ep.episodeId ||
               ep.slug ||
               ep.id ||
-              extractSlugFromHref(ep.href || ep.otakudesu_url || ep.anichin_url) ||
+              extractSlugFromHref(
+                ep.href || ep.otakudesu_url || ep.anichin_url
+              ) ||
               ''
           ),
         }))
@@ -545,9 +612,11 @@ export const animeApi = {
     source: AnimeSource = 'anime'
   ): Promise<EpisodeStreamData> => {
     const prefix = buildSourcePrefix(source);
+
     const res = await fetchSanka<Record<string, any>>(
       `${prefix}/episode/${episodeId}`
     );
+
     const d = res.data || {};
     const qualities = normalizeQualities(d);
 
@@ -559,52 +628,64 @@ export const animeApi = {
         d.main_url ||
         ''
     );
+
     let defaultServerId = '';
 
-    // Jika URL default kosong atau dari host yang menolak iframe, otomatis pilih mirror terbaik
     if (isUnembeddableUrl(streamUrl) && qualities.length > 0) {
       const candidates = rankCandidateServers(qualities).slice(0, 3);
+
       for (const candidate of candidates) {
-        if (candidate.directUrl && !isUnembeddableUrl(candidate.directUrl)) {
+        if (
+          candidate.directUrl &&
+          !isUnembeddableUrl(candidate.directUrl)
+        ) {
           streamUrl = candidate.directUrl;
           defaultServerId = candidate.serverId;
           break;
         }
+
         try {
           const altUrl = await animeApi.getServerEmbedUrl(
             candidate.serverId,
             source
           );
+
           if (altUrl && !isUnembeddableUrl(altUrl)) {
             streamUrl = altUrl;
             defaultServerId = candidate.serverId;
             break;
           }
         } catch {
-          // Coba kandidat server berikutnya
+          // Coba kandidat server berikutnya.
         }
       }
     }
 
     return {
       title: String(d.title || d.episode || 'Episode'),
+
       animeId: String(
         d.animeId ||
           d.donghuaId ||
           d.anime?.slug ||
           d.donghua?.slug ||
-          extractSlugFromHref(d.anime?.otakudesu_url || d.donghua?.anichin_url) ||
+          extractSlugFromHref(
+            d.anime?.otakudesu_url || d.donghua?.anichin_url
+          ) ||
           ''
       ),
+
       defaultStreamingUrl: streamUrl,
       defaultServerId,
       qualities,
+
       prevEpisodeId:
         d.prevEpisode?.episodeId ||
         d.previous_episode?.slug ||
         d.nav?.prev?.slug ||
         extractSlugFromHref(d.prevEpisode?.href || d.nav?.prev?.href) ||
         null,
+
       nextEpisodeId:
         d.nextEpisode?.episodeId ||
         d.next_episode?.slug ||
@@ -622,17 +703,21 @@ export const animeApi = {
     if (directUrl && directUrl.startsWith('http')) {
       return directUrl;
     }
+
     const prefix = buildSourcePrefix(source);
+
     try {
       const res = await fetchSanka<Record<string, any>>(
         `${prefix}/server/${serverId}`
       );
+
       return String(res.data?.url || res.data?.embedUrl || '');
     } catch {
       const postRes = await fetchSanka<Record<string, any>>(
         `${prefix}/server/${serverId}`,
         { method: 'POST' }
       );
+
       return String(postRes.data?.url || postRes.data?.embedUrl || '');
     }
   },
