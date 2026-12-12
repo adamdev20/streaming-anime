@@ -6,6 +6,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  Info,
+  X,
   Play,
   Sparkles,
 } from 'lucide-react';
@@ -38,6 +40,23 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [bookmarkedHero, setBookmarkedHero] = useState(false);
 
   const categoryLabel = source === 'donghua' ? 'Donghua' : 'Anime';
+
+  const NOTICE_KEY = 'snyder:donghua-notice-dismissed';
+  const [noticeDismissed, setNoticeDismissed] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(NOTICE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissNotice = () => {
+    setNoticeDismissed(true);
+    try {
+      sessionStorage.setItem(NOTICE_KEY, '1');
+    } catch {
+      /* abaikan */
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -145,6 +164,25 @@ export const HomePage: React.FC<HomePageProps> = ({
           error ? 'pt-5' : 'pt-20 sm:pt-24'
         } px-3 sm:px-4 max-w-6xl mx-auto`}
       >
+        {source === 'donghua' && !noticeDismissed && (
+          <div
+            role="note"
+            className="mb-3 flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-1.5 text-[11px] sm:text-xs text-slate-300"
+          >
+            <Info className="w-3.5 h-3.5 text-[#f47521] shrink-0" />
+            <span className="flex-1 min-w-0">
+              Dari sananya gak ada posternya, jadi poster donghua mungkin kosong atau diganti
+              gambar default.
+            </span>
+            <button
+              onClick={dismissNotice}
+              aria-label="Tutup peringatan"
+              className="shrink-0 p-0.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         {loading ? (
           <div className="liquid-glass rounded-[28px] sm:rounded-[32px] h-[340px] sm:h-[380px] animate-pulse" />
         ) : (

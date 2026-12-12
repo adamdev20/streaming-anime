@@ -5,9 +5,10 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  reason?: string | null;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, reason }) => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -89,6 +90,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           <p className="text-xs text-slate-400 mt-1">
             Simpan riwayat nonton, kumpulkan XP, dan naik ke puncak Leaderboard!
           </p>
+          {reason && (
+            <p className="mt-3 px-3 py-1.5 rounded-full bg-[#f47521]/15 border border-[#f47521]/40 text-[11px] font-semibold text-[#f47521]">
+              {reason}
+            </p>
+          )}
         </div>
 
         {errorMsg && (

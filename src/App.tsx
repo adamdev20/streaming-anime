@@ -18,6 +18,7 @@ import { DetailPage } from './pages/DetailPage';
 import { PlayerPage } from './pages/PlayerPage';
 import { SchedulePage, SearchPage } from './pages/ScheduleSearchPages';
 import { LeaderboardPage, ProfileAndWatchlistPage } from './pages/CommunityPage';
+import { Loader2, Lock } from 'lucide-react';
 
 export function App() {
   const location = useLocation();
@@ -25,6 +26,12 @@ export function App() {
   const [pref, setPref] = useState<AnimeSource>(getStoredSource);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [authReason, setAuthReason] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [pendingPlay, setPendingPlay] = useState<{
+    path: string;
+    state: Record<string, unknown>;
+  } | null>(null);
 
   // URL tidak dikenal (termasuk "/") -> arahkan ke beranda sumber terakhir.
   const route: Route = parsed ?? { name: 'home', source: pref };
@@ -44,26 +51,63 @@ export function App() {
   }, [routeSource]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        userService.getProfile(session.user.id).then(setProfile);
-      }
-    });
+    let active = true;
+
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session } }) => {
+        if (session?.user) {
+          const p = await userService.getProfile(session.user.id);
+          if (active) setProfile(p);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setAuthReady(true);
+      });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        userService.getProfile(session.user.id).then(setProfile);
+        userService.getProfile(session.user.id).then((p) => {
+          if (active) {
+            setProfile(p);
+            setAuthReady(true);
+          }
+        });
       } else {
         setProfile(null);
+        setAuthReady(true);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
+  // Setelah login berhasil, lanjutkan ke episode yang tadi ingin ditonton.
+  useEffect(() => {
+    if (profile && pendingPlay) {
+      const { path, state } = pendingPlay;
+      setPendingPlay(null);
+      setAuthOpen(false);
+      setAuthReason(null);
+      navigate(path, { state });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [profile, pendingPlay]);
+
+  const openAuth = () => {
+    setPendingPlay(null);
+    setAuthReason(null);
+    setAuthOpen(true);
+  };
+
   const go = (path: string, state?: Record<string, unknown>) => {
+    setPendingPlay(null);
     if (path !== window.location.pathname) {
       navigate(path, { state });
     }
@@ -101,7 +145,17 @@ export function App() {
   };
 
   const handlePlayEpisode = (episodeId: string, animeTitle: string, posterUrl: string) => {
-    go(buildPath({ name: 'player', source, episodeId }), { animeTitle, posterUrl });
+    const path = buildPath({ name: 'player', source, episodeId });
+    const state = { animeTitle, posterUrl };
+
+    // Wajib login untuk menonton.
+    if (authReady && !profile) {
+      setPendingPlay({ path, state });
+      setAuthReason('Login dulu untuk mulai menonton');
+      setAuthOpen(true);
+      return;
+    }
+    go(path, state);
   };
 
   const handleBackFromDetail = () => {
@@ -120,7 +174,7 @@ export function App() {
         source={source}
         onChangeSource={handleChangeSource}
         profile={profile}
-        onOpenAuth={() => setAuthOpen(true)}
+        onOpenAuth={openAuth}
       />
 
       <main>
@@ -130,7 +184,7 @@ export function App() {
             profile={profile}
             onSelectAnime={handleSelectAnime}
             onPlayEpisode={handlePlayEpisode}
-            onOpenAuth={() => setAuthOpen(true)}
+            onOpenAuth={openAuth}
           />
         )}
 
@@ -150,7 +204,7 @@ export function App() {
             profile={profile}
             onProfileUpdated={setProfile}
             onSelectAnime={handleSelectAnime}
-            onOpenAuth={() => setAuthOpen(true)}
+            onOpenAuth={openAuth}
             onLogout={() => {
               setProfile(null);
               go(buildPath({ name: 'home', source }));
@@ -165,11 +219,49 @@ export function App() {
             profile={profile}
             onBack={handleBackFromDetail}
             onPlayEpisode={handlePlayEpisode}
-            onOpenAuth={() => setAuthOpen(true)}
+            onOpenAuth={openAuth}
           />
         )}
 
-        {route.name === 'player' && (
+        {route.name === 'player' && !authReady && (
+          <div className="pt-32 flex justify-center text-slate-400">
+            <Loader2 className="w-6 h-6 animate-spin" />
+          </div>
+        )}
+
+        {route.name === 'player' && authReady && !profile && (
+          <div className="pt-28 sm:pt-32 px-4 max-w-md mx-auto text-center">
+            <div className="liquid-glass rounded-[28px] p-7 space-y-4">
+              <div className="mx-auto w-12 h-12 rounded-2xl btn-sunset-glass flex items-center justify-center">
+                <Lock className="w-6 h-6 text-white" />
+              </div>
+              <h2 className="text-lg font-display font-bold text-white">Login untuk menonton</h2>
+              <p className="text-xs text-slate-400">
+                Kamu harus masuk dulu untuk menonton anime dan donghua. Gratis, dan riwayat
+                tontonanmu ikut tersimpan.
+              </p>
+              <div className="flex flex-col gap-2 pt-1">
+                <button
+                  onClick={() => {
+                    setAuthReason('Login dulu untuk mulai menonton');
+                    setAuthOpen(true);
+                  }}
+                  className="btn-sunset-glass px-6 py-2.5 rounded-full text-xs font-bold text-white"
+                >
+                  Login / Daftar
+                </button>
+                <button
+                  onClick={() => go(buildPath({ name: 'home', source }))}
+                  className="px-6 py-2.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white liquid-glass"
+                >
+                  Kembali ke beranda
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {route.name === 'player' && authReady && profile && (
           <PlayerPage
             episodeId={route.episodeId}
             animeTitle={String(location.state.animeTitle || '')}
@@ -188,7 +280,14 @@ export function App() {
         )}
       </main>
 
-      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+      <AuthModal
+        isOpen={authOpen}
+        reason={authReason}
+        onClose={() => {
+          setAuthOpen(false);
+          setAuthReason(null);
+        }}
+      />
     </div>
   );
 }
