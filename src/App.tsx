@@ -48,7 +48,7 @@ export function App() {
 
   const handleNavigateTab = (tab: string) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setView({ name: tab as 'home' | 'schedule' | 'search' | 'leaderboard' | 'watchlist' | 'profile' });
+    setView({ name: tab } as ViewState);
   };
 
   const handleSelectAnime = (animeId: string) => {
