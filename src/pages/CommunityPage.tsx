@@ -416,6 +416,7 @@ export const ProfileAndWatchlistPage: React.FC<{
               >
                 <PosterImage
                   src={item.poster_url}
+                  lookupTitle={item.anime_title}
                   alt={item.anime_title}
                   className="w-full aspect-[3/4] object-cover"
                 />
@@ -456,6 +457,7 @@ export const ProfileAndWatchlistPage: React.FC<{
                     key={item.id}
                     onClick={() => onSelectAnime(item.anime_slug)}
                     src={item.poster_url}
+                    lookupTitle={item.anime_title}
                     alt={item.anime_title}
                     title={item.anime_title}
                     className="w-16 h-24 rounded-xl object-cover shrink-0 cursor-pointer border border-white/15"

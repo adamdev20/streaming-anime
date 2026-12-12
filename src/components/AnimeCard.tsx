@@ -23,6 +23,7 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({
       <div className="relative aspect-[3/4] overflow-hidden bg-white/5">
         <PosterImage
           src={anime.poster}
+          lookupTitle={anime.title}
           alt={anime.title}
           loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

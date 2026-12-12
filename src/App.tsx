@@ -180,6 +180,7 @@ export function App() {
       <main>
         {route.name === 'home' && (
           <HomePage
+            key={source}
             source={source}
             profile={profile}
             onSelectAnime={handleSelectAnime}
@@ -189,11 +190,11 @@ export function App() {
         )}
 
         {route.name === 'schedule' && (
-          <SchedulePage source={source} onSelectAnime={handleSelectAnime} />
+          <SchedulePage key={source} source={source} onSelectAnime={handleSelectAnime} />
         )}
 
         {route.name === 'search' && (
-          <SearchPage source={source} onSelectAnime={handleSelectAnime} />
+          <SearchPage key={source} source={source} onSelectAnime={handleSelectAnime} />
         )}
 
         {route.name === 'leaderboard' && <LeaderboardPage profile={profile} />}

@@ -62,6 +62,9 @@ export const HomePage: React.FC<HomePageProps> = ({
     let active = true;
     setLoading(true);
     setError(null);
+    // Kosongkan data lama agar poster katalog sebelumnya tidak ikut tampil.
+    setOngoing([]);
+    setCompleted([]);
 
     animeApi
       .getHome(source)
@@ -171,8 +174,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           >
             <Info className="w-3.5 h-3.5 text-[#f47521] shrink-0" />
             <span className="flex-1 min-w-0">
-              Dari sananya gak ada posternya, jadi poster donghua mungkin kosong atau diganti
-              gambar default.
+              Dari sananya donghua gak ada posternya, jadi poster dicarikan otomatis dari sumber
+              lain dan bisa saja kurang pas.
             </span>
             <button
               onClick={dismissNotice}
@@ -191,6 +194,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               {/* Blurred Background Poster + Dark Scrim */}
               <PosterImage
                 src={activeHero.poster}
+                lookupTitle={activeHero.title}
                 alt=""
                 className="absolute inset-0 w-full h-full object-cover opacity-25 blur-2xl scale-110 pointer-events-none"
               />
@@ -203,6 +207,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 <PosterImage
                   src={activeHero.poster}
+                  lookupTitle={activeHero.title}
                   alt={activeHero.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                 />
@@ -322,6 +327,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 <PosterImage
                   src={item.poster_url}
+                  lookupTitle={item.anime_title}
                   alt={item.anime_title}
                   className="w-12 h-16 sm:w-14 sm:h-20 rounded-xl object-cover shrink-0"
                 />
