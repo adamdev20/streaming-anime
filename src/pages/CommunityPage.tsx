@@ -1,0 +1,450 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Bookmark,
+  Camera,
+  Crown,
+  FolderHeart,
+  LogOut,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
+import {
+  CustomList,
+  UserProfile,
+  WatchlistItem,
+  getLevelProgress,
+  getRankTier,
+  userService,
+} from '../services/userService';
+import { supabase } from '../lib/supabase';
+
+const PRESET_AVATARS = [
+  'https://api.dicebear.com/9.x/adventurer/svg?seed=Gojo',
+  'https://api.dicebear.com/9.x/adventurer/svg?seed=Mikasa',
+  'https://api.dicebear.com/9.x/adventurer/svg?seed=Luffy',
+  'https://api.dicebear.com/9.x/adventurer/svg?seed=Frieren',
+  'https://api.dicebear.com/9.x/adventurer/svg?seed=SungJinWoo',
+  'https://api.dicebear.com/9.x/adventurer/svg?seed=Rimuru',
+];
+
+export const LeaderboardPage: React.FC<{ profile: UserProfile | null }> = ({ profile }) => {
+  const [leaders, setLeaders] = useState<UserProfile[]>([]);
+  const [mode, setMode] = useState<'all' | 'weekly'>('all');
+
+  useEffect(() => {
+    userService.getLeaderboard(mode).then(setLeaders);
+  }, [mode]);
+
+  const top3 = leaders.slice(0, 3);
+  const rest = leaders.slice(3);
+
+  const myIndex = profile ? leaders.findIndex((u) => u.id === profile.id) : -1;
+  const userAbove = myIndex > 0 ? leaders[myIndex - 1] : null;
+  const xpGap =
+    profile && userAbove
+      ? (mode === 'weekly' ? userAbove.weekly_xp - profile.weekly_xp : userAbove.xp - profile.xp) + 1
+      : 0;
+
+  return (
+    <div className="pt-24 pb-32 px-4 max-w-5xl mx-auto space-y-8">
+      {/* Header & Mode Switch */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <Trophy className="w-6 h-6 text-[#f47521]" />
+          <div>
+            <h1 className="text-xl font-display font-bold text-white">Global Leaderboard</h1>
+            <p className="text-xs text-slate-400">
+              Tonton episode baru (+50 XP) untuk naik level & gelar
+            </p>
+          </div>
+        </div>
+
+        <div className="flex bg-white/5 p-1 rounded-full border border-white/10 text-xs">
+          <button
+            onClick={() => setMode('all')}
+            className={`px-4 py-1.5 rounded-full transition ${
+              mode === 'all' ? 'bg-[#f47521] text-white font-semibold' : 'text-slate-300'
+            }`}
+          >
+            All-Time Legends
+          </button>
+          <button
+            onClick={() => setMode('weekly')}
+            className={`px-4 py-1.5 rounded-full transition ${
+              mode === 'weekly' ? 'bg-[#f47521] text-white font-semibold' : 'text-slate-300'
+            }`}
+          >
+            Weekly Top
+          </button>
+        </div>
+      </div>
+
+      {/* Top 3 Spotlight Podium */}
+      {top3.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {top3.map((user, idx) => {
+            const rankNum = idx + 1;
+            const tier = getRankTier(user.level);
+            const displayXp = mode === 'weekly' ? user.weekly_xp : user.xp;
+            const podiumGlow =
+              rankNum === 1
+                ? 'border-amber-400/50 shadow-[0_0_30px_rgba(251,191,36,0.2)]'
+                : rankNum === 2
+                ? 'border-slate-300/40'
+                : 'border-amber-700/40';
+            return (
+              <div
+                key={user.id}
+                className={`liquid-glass rounded-[26px] p-5 flex flex-col items-center text-center relative ${podiumGlow}`}
+              >
+                <span className="absolute top-3.5 left-4 text-xs font-extrabold text-slate-300">
+                  #{rankNum}
+                </span>
+                {rankNum === 1 && <Crown className="w-6 h-6 text-amber-400 mb-1" />}
+                <img
+                  src={user.avatar_url}
+                  alt={user.username}
+                  className={`w-16 h-16 rounded-full object-cover mb-3 ${tier.ringClass}`}
+                />
+                <p className="text-sm font-bold text-white">{user.username}</p>
+                <span
+                  className={`mt-1 text-[10px] px-2.5 py-0.5 rounded-full border ${tier.badgeClass}`}
+                >
+                  Lv.{user.level} • {tier.title}
+                </span>
+                <p className="mt-3 text-base font-extrabold text-[#f47521]">
+                  {displayXp.toLocaleString()} XP
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {user.total_episodes_watched} Episode Ditonton
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Ranks #4 - #100 List */}
+      <div className="liquid-glass rounded-[24px] divide-y divide-white/10 overflow-hidden">
+        {rest.map((user, idx) => {
+          const rankNum = idx + 4;
+          const tier = getRankTier(user.level);
+          const displayXp = mode === 'weekly' ? user.weekly_xp : user.xp;
+          return (
+            <div
+              key={user.id}
+              className="px-5 py-3.5 flex items-center justify-between hover:bg-white/[0.03] transition"
+            >
+              <div className="flex items-center gap-4">
+                <span className="w-7 text-center font-bold text-xs text-slate-400">
+                  #{rankNum}
+                </span>
+                <img
+                  src={user.avatar_url}
+                  alt={user.username}
+                  className={`w-10 h-10 rounded-full object-cover ${tier.ringClass}`}
+                />
+                <div>
+                  <p className="text-sm font-semibold text-white">{user.username}</p>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full border ${tier.badgeClass}`}
+                  >
+                    Lv.{user.level} • {tier.title}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-right">
+                <p className="text-sm font-bold text-[#f47521]">
+                  {displayXp.toLocaleString()} XP
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {user.total_episodes_watched} Eps
+                </p>
+              </div>
+            </div>
+          );
+        })}
+
+        {leaders.length === 0 && (
+          <div className="p-8 text-center text-xs text-slate-400">
+            Belum ada data peringkat. Login dan mulai tonton anime untuk menjadi #1!
+          </div>
+        )}
+      </div>
+
+      {/* Sticky User Rank Bar */}
+      {profile && myIndex !== -1 && (
+        <div className="fixed bottom-16 md:bottom-4 inset-x-4 z-40 flex justify-center pointer-events-none">
+          <div className="pointer-events-auto liquid-glass-heavy rounded-full px-5 py-2.5 border-[#f47521]/40 flex items-center gap-3 text-xs shadow-2xl">
+            <span className="font-bold text-[#f47521]">Peringkat Kamu: #{myIndex + 1}</span>
+            {userAbove ? (
+              <span className="text-slate-300">
+                • Kurang <strong className="text-white">{xpGap} XP</strong> untuk menyalip{' '}
+                {userAbove.username}
+              </span>
+            ) : (
+              <span className="text-amber-300 font-semibold">• Kamu di Puncak Takhta!</span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const ProfileAndWatchlistPage: React.FC<{
+  initialSubTab: 'profile' | 'watchlist';
+  profile: UserProfile | null;
+  onProfileUpdated: (p: UserProfile) => void;
+  onSelectAnime: (animeId: string) => void;
+  onOpenAuth: () => void;
+  onLogout: () => void;
+}> = ({
+  initialSubTab,
+  profile,
+  onProfileUpdated,
+  onSelectAnime,
+  onOpenAuth,
+  onLogout,
+}) => {
+  const [usernameInput, setUsernameInput] = useState(profile?.username || '');
+  const [saving, setSaving] = useState(false);
+  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
+  const [customLists, setCustomLists] = useState<CustomList[]>([]);
+
+  useEffect(() => {
+    if (profile) {
+      setUsernameInput(profile.username);
+      userService.getWatchlist(profile.id).then(setWatchlist);
+      userService.getCustomLists(profile.id).then(setCustomLists);
+    }
+  }, [profile]);
+
+  if (!profile) {
+    return (
+      <div className="pt-32 px-4 max-w-md mx-auto text-center space-y-4">
+        <div className="liquid-glass rounded-[28px] p-8 space-y-4">
+          <h2 className="text-lg font-bold text-white">Masuk ke Akunmu</h2>
+          <p className="text-xs text-slate-400">
+            Akses profil, foto avatar kustom, level XP, Watchlist, dan Crunchylists pribadi.
+          </p>
+          <button
+            onClick={onOpenAuth}
+            className="btn-sunset-glass px-6 py-2.5 rounded-full text-xs font-semibold text-white"
+          >
+            Login / Daftar Sekarang
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const tier = getRankTier(profile.level);
+  const progress = getLevelProgress(profile.xp, profile.level);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0]) return;
+    setSaving(true);
+    try {
+      const url = await userService.uploadAvatar(profile.id, e.target.files[0]);
+      onProfileUpdated({ ...profile, avatar_url: url });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSelectPreset = async (url: string) => {
+    setSaving(true);
+    try {
+      const updated = await userService.updateProfile(profile.id, { avatar_url: url });
+      onProfileUpdated(updated);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveUsername = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!usernameInput.trim()) return;
+    setSaving(true);
+    try {
+      const updated = await userService.updateProfile(profile.id, {
+        username: usernameInput.trim(),
+      });
+      onProfileUpdated(updated);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteList = async (listId: string) => {
+    await userService.deleteCustomList(listId);
+    setCustomLists(customLists.filter((l) => l.id !== listId));
+  };
+
+  return (
+    <div className="pt-24 pb-24 px-4 max-w-5xl mx-auto space-y-8">
+      {/* Apple Wallet Pass-style Liquid Glass Profile Card */}
+      {initialSubTab === 'profile' && (
+        <div className="liquid-glass rounded-[32px] p-6 md:p-8 flex flex-col md:flex-row items-center gap-6">
+          <div className="relative group shrink-0">
+            <img
+              src={profile.avatar_url}
+              alt={profile.username}
+              className={`w-24 h-24 md:w-28 md:h-28 rounded-full object-cover ${tier.ringClass}`}
+            />
+            <label
+              title="Upload Foto Profil (Maks 2MB)"
+              className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition"
+            >
+              <Camera className="w-6 h-6 text-white" />
+              <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+            </label>
+          </div>
+
+          <div className="flex-1 w-full space-y-3 text-center md:text-left">
+            <div className="flex flex-wrap items-center justify-center md:justify-between gap-2">
+              <form
+                onSubmit={handleSaveUsername}
+                className="flex items-center gap-2 justify-center md:justify-start"
+              >
+                <input
+                  value={usernameInput}
+                  onChange={(e) => setUsernameInput(e.target.value)}
+                  className="bg-white/5 border border-white/15 rounded-xl px-3.5 py-1.5 text-sm font-bold text-white outline-none focus:border-[#f47521]"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="btn-sunset-glass px-4 py-1.5 rounded-xl text-xs font-semibold text-white"
+                >
+                  Simpan
+                </button>
+              </form>
+
+              <button
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                  onLogout();
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/10 text-xs text-slate-300 hover:text-red-300 flex items-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Keluar
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 justify-center md:justify-start">
+              <span className={`text-xs px-3 py-1 rounded-full border font-semibold ${tier.badgeClass}`}>
+                Level {profile.level} • {tier.title}
+              </span>
+              <span className="text-xs text-slate-300">
+                <strong>{profile.xp.toLocaleString()}</strong> /{' '}
+                {progress.nextLevelMinXp.toLocaleString()} XP
+              </span>
+              <span className="text-xs text-slate-400">
+                • {profile.total_episodes_watched} Episode • {profile.streak_days} Hari Streak
+              </span>
+            </div>
+
+            {/* XP Progress Bar */}
+            <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#f47521] to-amber-400 rounded-full transition-all duration-500"
+                style={{ width: `${progress.percent}%` }}
+              />
+            </div>
+
+            {/* Preset Avatar Picker */}
+            <div className="flex flex-wrap items-center gap-2 justify-center md:justify-start pt-1">
+              <span className="text-[11px] text-slate-400">Ganti Avatar Preset:</span>
+              {PRESET_AVATARS.map((preset) => (
+                <button
+                  key={preset}
+                  onClick={() => handleSelectPreset(preset)}
+                  className="w-8 h-8 rounded-full overflow-hidden border border-white/20 hover:scale-110 transition"
+                >
+                  <img src={preset} alt="Preset" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Watchlist Section */}
+      <div className="space-y-4">
+        <h2 className="text-lg font-display font-bold text-white flex items-center gap-2">
+          <Bookmark className="w-5 h-5 text-[#f47521]" />
+          <span>Watchlist Saya ({watchlist.length})</span>
+        </h2>
+
+        {watchlist.length === 0 ? (
+          <div className="liquid-glass rounded-2xl p-6 text-xs text-slate-400">
+            Watchlist masih kosong. Simpan anime favoritmu dari halaman detail!
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4">
+            {watchlist.map((item) => (
+              <div
+                key={item.id}
+                onClick={() => onSelectAnime(item.anime_slug)}
+                className="liquid-glass rounded-[22px] overflow-hidden cursor-pointer hover:scale-[1.03] transition"
+              >
+                <img
+                  src={item.poster_url}
+                  alt={item.anime_title}
+                  className="w-full aspect-[3/4] object-cover"
+                />
+                <div className="p-3">
+                  <p className="text-xs font-semibold text-white line-clamp-2">
+                    {item.anime_title}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Crunchylists (Custom Lists) Section */}
+      <div className="space-y-4">
+        <h2 className="text-lg font-display font-bold text-white flex items-center gap-2">
+          <FolderHeart className="w-5 h-5 text-[#f47521]" />
+          <span>Crunchylists ({customLists.length})</span>
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {customLists.map((list) => (
+            <div key={list.id} className="liquid-glass rounded-2xl p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-white">{list.title}</h3>
+                <button
+                  onClick={() => handleDeleteList(list.id)}
+                  className="text-slate-400 hover:text-red-400"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {(list.custom_list_items || []).map((item) => (
+                  <img
+                    key={item.id}
+                    onClick={() => onSelectAnime(item.anime_slug)}
+                    src={item.poster_url}
+                    alt={item.anime_title}
+                    title={item.anime_title}
+                    className="w-16 h-24 rounded-xl object-cover shrink-0 cursor-pointer border border-white/15"
+                  />
+                ))}
+                {(list.custom_list_items || []).length === 0 && (
+                  <p className="text-xs text-slate-400">List ini belum berisi anime.</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
