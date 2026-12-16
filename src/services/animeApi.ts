@@ -143,6 +143,12 @@ async function fetchSanka<T>(
   }
 
   if (json.data) json.data = adaptData(json.data);
+  // Judul dari donghive kadang dobel, dipisah karakter tab.
+  if (json.data) {
+    json.data = JSON.parse(JSON.stringify(json.data), (key, v) =>
+      key === 'title' && typeof v === 'string' ? v.split('\t')[0].trim() : v
+    );
+  }
 
   // Kartu donghua di beranda menunjuk halaman episode, yang tidak punya daftar episode.
   const series = path.replace(/-episode-\d+[^/?]*$/i, '');
@@ -397,6 +403,41 @@ function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
     .filter(({ srv }) => !/desustream/i.test(srv.title))
     .sort((a, b) => serverWeight(b.srv.title) - serverWeight(a.srv.title) || b.q - a.q)
     .map(({ srv }) => srv);
+}
+
+// Jadwal hanya berisi judul + id, jadi poster diambil dari detail (maks. 3 sekaligus).
+const posterCache = new Map<string, Promise<string>>();
+const posterQueue: (() => void)[] = [];
+let posterActive = 0;
+
+function nextPoster() {
+  while (posterActive < 3 && posterQueue.length) posterQueue.shift()!();
+}
+
+export function fetchPoster(animeId: string, source: AnimeSource): Promise<string> {
+  const key = `${source}:${animeId}`;
+  let job = posterCache.get(key);
+  if (!job) {
+    job = new Promise<string>((resolve) => {
+      posterQueue.push(() => {
+        posterActive++;
+        animeApi
+          .getAnimeDetail(animeId, source)
+          .then((d) => resolve(d.poster || ''))
+          .catch(() => {
+            posterCache.delete(key);
+            resolve('');
+          })
+          .finally(() => {
+            posterActive--;
+            nextPoster();
+          });
+      });
+      nextPoster();
+    });
+    posterCache.set(key, job);
+  }
+  return job;
 }
 
 export const animeApi = {

@@ -1,19 +1,35 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Play, Star } from 'lucide-react';
-import { AnimeSummary } from '../services/animeApi';
+import { AnimeSource, AnimeSummary, fetchPoster } from '../services/animeApi';
 import { PosterImage } from './PosterImage';
 
 interface AnimeCardProps {
   anime: AnimeSummary;
   onSelect: (animeId: string) => void;
   subtitleOverride?: string;
+  /** Isi bila daftar tidak menyertakan poster, supaya diambil dari detail. */
+  posterSource?: AnimeSource;
 }
 
 export const AnimeCard: React.FC<AnimeCardProps> = ({
   anime,
   onSelect,
   subtitleOverride,
+  posterSource,
 }) => {
+  const [fetched, setFetched] = useState('');
+
+  useEffect(() => {
+    if (anime.poster || !posterSource) return;
+    let active = true;
+    fetchPoster(anime.animeId, posterSource).then((url) => {
+      if (active) setFetched(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [anime.animeId, anime.poster, posterSource]);
+
   return (
     <div
       onClick={() => onSelect(anime.animeId)}
@@ -22,7 +38,7 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({
       {/* Poster Image */}
       <div className="relative aspect-[3/4] overflow-hidden bg-white/5">
         <PosterImage
-          src={anime.poster}
+          src={anime.poster || fetched}
           lookupTitle={anime.title}
           alt={anime.title}
           loading="lazy"

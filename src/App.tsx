@@ -215,6 +215,7 @@ export function App() {
 
         {route.name === 'detail' && (
           <DetailPage
+            key={`${source}:${route.animeId}`}
             animeId={route.animeId}
             source={source}
             profile={profile}
@@ -264,6 +265,7 @@ export function App() {
 
         {route.name === 'player' && authReady && profile && (
           <PlayerPage
+            key={`${source}:${route.episodeId}`}
             episodeId={route.episodeId}
             animeTitle={String(location.state.animeTitle || '')}
             posterUrl={String(location.state.posterUrl || '')}

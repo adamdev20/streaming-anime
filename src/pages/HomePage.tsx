@@ -97,7 +97,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       setHistory([]);
       return;
     }
-    userService.getWatchHistory(profile.id).then(setHistory);
+    userService.getWatchHistory(profile.id).then(setHistory).catch(() => setHistory([]));
   }, [profile]);
 
   const spotlightList = ongoing.slice(0, 5);

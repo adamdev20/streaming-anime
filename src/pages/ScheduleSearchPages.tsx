@@ -92,6 +92,7 @@ export const SchedulePage: React.FC<{
               anime={anime}
               onSelect={onSelectAnime}
               subtitleOverride={activeDayObj?.day}
+              posterSource={source}
             />
           ))}
         </div>
@@ -110,7 +111,7 @@ export const SearchPage: React.FC<{
 }> = ({ source, onSelectAnime }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<AnimeSummary[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState(true);
 
   const categoryLabel = source === 'donghua' ? 'Donghua' : 'Anime';
 
