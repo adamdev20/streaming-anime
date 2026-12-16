@@ -74,7 +74,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, reason })
       <div className="relative w-full max-w-md panel-float rounded-[28px] p-5 sm:p-8 max-h-[92vh] overflow-y-auto">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-300"
+          className="absolute top-4 right-4 p-2 btn-secondary text-slate-300"
           aria-label="Tutup"
         >
           <X className="w-4 h-4" />
@@ -150,7 +150,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, reason })
           <button
             type="submit"
             disabled={loading}
-            className="w-full btn-primary py-2.5 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2"
+            className="w-full btn-primary py-2.5 rounded-xl text-sm font-semibold  flex items-center justify-center gap-2"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>{isSignUp ? 'Buat Akun Sekarang' : 'Masuk'}</span>

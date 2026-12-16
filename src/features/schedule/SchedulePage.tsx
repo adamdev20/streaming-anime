@@ -57,7 +57,7 @@ export const SchedulePage: React.FC<{
             onClick={() => setSelectedDay(d.day)}
             className={`px-4 py-2 rounded-full text-xs font-semibold shrink-0 transition ${
               selectedDay === d.day
-                ? 'btn-primary text-white'
+                ? 'btn-primary '
                 : 'panel text-slate-300 hover:text-white'
             }`}
           >

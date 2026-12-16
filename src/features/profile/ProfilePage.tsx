@@ -67,7 +67,7 @@ export const ProfileAndWatchlistPage: React.FC<{
           </p>
           <button
             onClick={onOpenAuth}
-            className="btn-primary px-6 py-2.5 rounded-full text-xs font-semibold text-white"
+            className="btn-primary px-6 py-2.5 rounded-full text-xs font-semibold "
           >
             Masuk / Daftar Sekarang
           </button>
@@ -168,7 +168,7 @@ export const ProfileAndWatchlistPage: React.FC<{
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn-primary px-4 py-1.5 rounded-xl text-xs font-semibold text-white shrink-0"
+                  className="btn-primary px-4 py-1.5 rounded-xl text-xs font-semibold  shrink-0"
                 >
                   Simpan
                 </button>

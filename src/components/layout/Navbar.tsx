@@ -42,7 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Top Floating Pill Navbar */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-ink/95 border-b border-white/5">
+      <header className="fixed top-0 inset-x-0 z-50 glass-bar !border-x-0 !border-t-0">
         <nav className="mx-auto h-16 px-3 sm:px-4 flex items-center gap-2 sm:gap-4 max-w-7xl w-full justify-between">
           {/* Brand Logo */}
           <button
@@ -181,7 +181,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <button
                 onClick={onOpenAuth}
-                className="btn-primary text-[11px] sm:text-xs font-semibold text-white px-3 sm:px-4 py-1.5 sm:py-2 rounded-full flex items-center gap-1.5"
+                className="btn-primary text-[11px] sm:text-xs font-semibold  px-3 sm:px-4 py-1.5 sm:py-2 rounded-full flex items-center gap-1.5"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Masuk</span>
@@ -194,7 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile & Tablet Bottom Glass Dock */}
       <nav
         aria-label="Navigasi Utama"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-ink border-t border-white/10 px-2 pt-1.5 grid grid-cols-5 gap-0.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-50 glass-bar !border-x-0 !border-b-0 px-2 pt-1.5 grid grid-cols-5 gap-0.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
         {[
           { id: 'home', label: 'Beranda', icon: Home },

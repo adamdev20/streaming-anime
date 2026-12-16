@@ -263,16 +263,16 @@ export const DetailPage: React.FC<DetailPageProps> = ({
                     detail.poster
                   )
                 }
-                className="btn-primary px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-bold text-white flex items-center gap-2 min-h-[42px]"
+                className="btn-primary px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs sm:text-sm font-bold  flex items-center gap-2 min-h-[42px]"
               >
-                <Play className="w-4 h-4 fill-white" />
+                <Play className="w-4 h-4 fill-current" />
                 <span>{smartResumeEpisode.label}</span>
               </button>
             )}
 
             <button
               onClick={handleToggleWatchlist}
-              className="px-4 py-2.5 sm:py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white flex items-center gap-1.5 transition min-h-[42px]"
+              className="px-4 py-2.5 sm:py-3 btn-secondary text-xs font-semibold text-white flex items-center gap-1.5 transition min-h-[42px]"
             >
               {inWatchlist ? (
                 <>
@@ -289,7 +289,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
             <button
               onClick={openCustomListModal}
-              className="px-4 py-2.5 sm:py-3 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition min-h-[42px]"
+              className="px-4 py-2.5 sm:py-3 btn-secondary text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition min-h-[42px]"
             >
               <FolderPlus className="w-4 h-4 text-brand" />
               <span>+ Koleksi</span>
@@ -319,7 +319,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
             <button
               onClick={() => setAscending(!ascending)}
-              className="shrink-0 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/15 text-xs text-slate-200 flex items-center gap-1"
+              className="shrink-0 px-3 py-1.5 btn-secondary text-xs text-slate-200 flex items-center gap-1"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
               <span>{ascending ? 'Ep 1 → Akhir' : 'Terbaru'}</span>
@@ -402,7 +402,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
               />
               <button
                 type="submit"
-                className="btn-primary px-4 py-2 rounded-xl text-xs font-semibold text-white"
+                className="btn-primary px-4 py-2 rounded-xl text-xs font-semibold "
               >
                 Buat
               </button>

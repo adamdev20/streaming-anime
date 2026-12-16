@@ -154,9 +154,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </p>
                 <div className="flex flex-wrap justify-center sm:justify-start gap-2">
                   <button onClick={() => onSelectAnime(activeHero.animeId)} className="btn-primary h-12 px-6 rounded-full font-extrabold flex items-center gap-2">
-                    <Play className="w-4 h-4 fill-white" /> Tonton sekarang
+                    <Play className="w-4 h-4 fill-current" /> Tonton sekarang
                   </button>
-                  <button onClick={handleHeroBookmark} className="h-12 px-5 rounded-full bg-white/15 hover:bg-white/25 font-bold flex items-center gap-2">
+                  <button onClick={handleHeroBookmark} className="h-12 px-5 btn-secondary font-bold flex items-center gap-2">
                     {bookmarkedHero ? <Check className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
                     {bookmarkedHero ? 'Tersimpan' : 'Simpan'}
                   </button>

@@ -250,7 +250,7 @@ export function App() {
                     setAuthReason('Masuk dulu untuk mulai menonton');
                     setAuthOpen(true);
                   }}
-                  className="btn-primary px-6 py-2.5 rounded-full text-xs font-bold text-white"
+                  className="btn-primary px-6 py-2.5 rounded-full text-xs font-bold "
                 >
                   Masuk / Daftar
                 </button>

@@ -371,7 +371,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
           <button
             disabled={!streamData?.nextEpisodeId}
             onClick={() => streamData?.nextEpisodeId && onSelectEpisode(streamData.nextEpisodeId)}
-            className="px-3.5 py-2 rounded-xl btn-primary disabled:opacity-40 text-xs font-semibold text-white flex items-center gap-1 min-h-[38px]"
+            className="px-3.5 py-2 rounded-xl btn-primary disabled:opacity-40 text-xs font-semibold  flex items-center gap-1 min-h-[38px]"
           >
             Berikutnya <ChevronRight className="w-4 h-4" />
           </button>
@@ -437,7 +437,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
               </label>
               <button
                 type="submit"
-                className="btn-primary px-4 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-1.5"
+                className="btn-primary px-4 py-2 rounded-xl text-xs font-semibold  flex items-center gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" /> Kirim
               </button>
