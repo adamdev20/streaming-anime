@@ -26,8 +26,6 @@ body {
 .btn-primary { background: #ff6b4a; color: #fff; transition: background-color .2s; }
 .btn-primary:hover:not(:disabled) { background: #ff8265; }
 .chip { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .5rem; border-radius: 999px; background: rgba(12,13,22,.82); font-size: .75rem; font-weight: 700; }
-.hero-shade { background: linear-gradient(to top, #12131f 15%, rgba(18,19,31,.7) 45%, transparent 75%); }
-@media (min-width: 640px) { .hero-shade { background: linear-gradient(to right, #1b1d2e 55%, transparent 80%); } }
 .anime-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 42%; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; }
 .anime-rail > * { scroll-snap-align: start; }
 @media (min-width: 640px) { .anime-rail { grid-auto-columns: 180px; gap: 1rem; } }

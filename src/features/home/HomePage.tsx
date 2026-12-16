@@ -140,18 +140,19 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="panel rounded-3xl h-[420px] animate-pulse" />
         ) : (
           activeHero && (
-            <div className="relative overflow-hidden rounded-3xl bg-surface min-h-[420px] sm:min-h-[440px] flex items-end">
-              <PosterImage src={activeHero.poster} alt="" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-50" />
-              <PosterImage src={activeHero.poster} alt={activeHero.title}
-                className="absolute inset-0 sm:left-auto w-full sm:w-[42%] h-full object-cover object-top" />
-              <div className="hero-shade absolute inset-0" />
-              <div className="relative w-full sm:max-w-[60%] p-5 sm:p-10 space-y-3">
+            <div className="relative overflow-hidden rounded-3xl bg-surface">
+              <PosterImage src={activeHero.poster} alt="" className="absolute inset-0 w-full h-full object-cover blur-3xl scale-125 opacity-60" />
+              <div className="absolute inset-0 bg-ink/60" />
+              <div className="relative flex flex-col sm:flex-row-reverse sm:justify-between items-center gap-5 sm:gap-10 p-5 sm:p-8">
+                <PosterImage src={activeHero.poster} alt={activeHero.title}
+                  className="w-40 sm:w-52 lg:w-60 shrink-0 aspect-[3/4] rounded-2xl object-cover shadow-2xl" />
+                <div className="min-w-0 flex-1 space-y-3 text-center sm:text-left">
                 <p className="text-sm font-bold text-brand">Pilihan {categoryLabel} untukmu</p>
                 <h1 className="text-2xl sm:text-4xl font-display font-extrabold leading-tight line-clamp-3">{activeHero.title}</h1>
                 <p className="text-sm text-slate-300">
                   {[activeHero.episodes && `Episode ${activeHero.episodes}`, toDay(activeHero.releaseDay), 'Sub Indo'].filter(Boolean).join(', ')}
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap justify-center sm:justify-start gap-2">
                   <button onClick={() => onSelectAnime(activeHero.animeId)} className="btn-primary h-12 px-6 rounded-full font-extrabold flex items-center gap-2">
                     <Play className="w-4 h-4 fill-white" /> Tonton sekarang
                   </button>
@@ -161,7 +162,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </button>
                 </div>
                 {spotlightList.length > 1 && (
-                  <div className="flex">
+                  <div className="flex justify-center sm:justify-start">
                     {spotlightList.map((_, i) => (
                       <button key={i} onClick={() => setHeroIndex(i)} aria-label={`Tampilkan pilihan ${i + 1}`} className="py-3 pr-2">
                         <span className={`block h-1.5 rounded-full transition-all ${i === heroIndex ? 'w-8 bg-brand' : 'w-4 bg-white/30'}`} />
@@ -169,6 +170,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     ))}
                   </div>
                 )}
+              </div>
               </div>
             </div>
           )

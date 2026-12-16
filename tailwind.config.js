@@ -8,7 +8,7 @@ export default {
         display: ['Nunito', 'Nunito', 'sans-serif'],
       },
       colors: {
-        base: '#12131F',
+        ink: '#12131F',
         surface: '#1B1D2E',
         brand: '#FF6B4A',
         muted: '#A6AAC4',

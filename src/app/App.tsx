@@ -169,7 +169,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-base text-slate-100">
+    <div className="min-h-screen bg-ink text-slate-100">
       <Navbar
         activeTab={route.name}
         onNavigate={handleNavigateTab}

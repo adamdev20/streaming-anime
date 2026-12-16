@@ -42,7 +42,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       {/* Top Floating Pill Navbar */}
-      <header className="fixed top-0 inset-x-0 z-50 bg-base/95 border-b border-white/5">
+      <header className="fixed top-0 inset-x-0 z-50 bg-ink/95 border-b border-white/5">
         <nav className="mx-auto h-16 px-3 sm:px-4 flex items-center gap-2 sm:gap-4 max-w-7xl w-full justify-between">
           {/* Brand Logo */}
           <button
@@ -194,7 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile & Tablet Bottom Glass Dock */}
       <nav
         aria-label="Navigasi Utama"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-base border-t border-white/10 px-2 pt-1.5 grid grid-cols-5 gap-0.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-ink border-t border-white/10 px-2 pt-1.5 grid grid-cols-5 gap-0.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
         {[
           { id: 'home', label: 'Beranda', icon: Home },
