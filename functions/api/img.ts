@@ -1,6 +1,6 @@
 // Image proxy untuk poster yang diproteksi hotlink (mis. anichin.*).
 // Pemakaian: /api/img?url=<encoded image url>
-const ALLOWED_HOST = /(^|\.)(anichin\.[a-z]+|wp\.com|sanka[a-z]*\.web\.id)$/i;
+const ALLOWED_HOST = /(^|\.)(anichin\.[a-z]+|donghive\.vip|wp\.com|sanka[a-z]*\.web\.id)$/i;
 
 export const onRequestGet: PagesFunction = async ({ request }) => {
   const target = new URL(request.url).searchParams.get('url') || '';
