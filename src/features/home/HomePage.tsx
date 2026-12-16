@@ -181,7 +181,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {history.length > 0 && (
         <section className="relative z-10 mt-8 sm:mt-10 px-3 sm:px-4 max-w-7xl mx-auto">
           <h2 className="text-base sm:text-lg font-display font-bold text-white mb-3.5 sm:mb-4 flex items-center gap-2">
-            <Play className="w-4 h-4 text-brand fill-[#ff6b4a]" />
+            <Play className="w-4 h-4 text-brand fill-[#5eead4]" />
             <span>Lanjutkan Menonton</span>
           </h2>
           <div className="flex md:grid md:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">

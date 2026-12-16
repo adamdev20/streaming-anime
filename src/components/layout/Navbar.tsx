@@ -101,7 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => onChangeSource('anime')}
                 className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
                   source === 'anime'
-                    ? 'bg-brand text-white shadow'
+                    ? 'bg-brand text-ink shadow'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -112,7 +112,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => onChangeSource('donghua')}
                 className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
                   source === 'donghua'
-                    ? 'bg-brand text-white shadow'
+                    ? 'bg-brand text-ink shadow'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -125,7 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => onNavigate('search')}
               className={`hidden lg:flex p-2 rounded-full border transition ${
                 activeTab === 'search'
-                  ? 'bg-brand border-brand text-white'
+                  ? 'bg-brand border-brand text-ink'
                   : 'bg-white/5 hover:bg-white/15 border-white/10 text-slate-200'
               }`}
               aria-label="Cari Judul"
@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       cy="19"
                       r={radius}
                       fill="transparent"
-                      stroke="#ff6b4a"
+                      stroke="#5eead4"
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       strokeDasharray={circumference}
@@ -165,7 +165,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     alt={profile.username}
                     className="absolute w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover"
                   />
-                  <span className="absolute -bottom-0.5 -right-0.5 bg-brand text-[8px] sm:text-[9px] font-bold px-1 rounded-full text-white shadow">
+                  <span className="absolute -bottom-0.5 -right-0.5 bg-brand text-[8px] sm:text-[9px] font-bold px-1 rounded-full text-ink shadow">
                     {profile.level}
                   </span>
                 </div>

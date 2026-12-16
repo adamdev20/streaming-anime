@@ -10,7 +10,7 @@ export default {
       colors: {
         ink: '#12131F',
         surface: '#1B1D2E',
-        brand: '#FF6B4A',
+        brand: '#5EEAD4',
         muted: '#A6AAC4',
       },
     },

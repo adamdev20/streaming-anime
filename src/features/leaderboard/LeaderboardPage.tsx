@@ -57,7 +57,7 @@ export const LeaderboardPage: React.FC<{ profile: UserProfile | null }> = ({ pro
           <button
             onClick={() => setMode('all')}
             className={`px-3.5 sm:px-4 py-1.5 rounded-full transition ${
-              mode === 'all' ? 'bg-brand text-white font-semibold' : 'text-slate-300'
+              mode === 'all' ? 'bg-brand text-ink font-semibold' : 'text-slate-300'
             }`}
           >
             Sepanjang masa
@@ -65,7 +65,7 @@ export const LeaderboardPage: React.FC<{ profile: UserProfile | null }> = ({ pro
           <button
             onClick={() => setMode('weekly')}
             className={`px-3.5 sm:px-4 py-1.5 rounded-full transition ${
-              mode === 'weekly' ? 'bg-brand text-white font-semibold' : 'text-slate-300'
+              mode === 'weekly' ? 'bg-brand text-ink font-semibold' : 'text-slate-300'
             }`}
           >
             Minggu ini

@@ -349,7 +349,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             onClick={() => setLightsOff(!lightsOff)}
             className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 border transition min-h-[38px] ${
               lightsOff
-                ? 'bg-brand text-white border-brand'
+                ? 'bg-brand text-ink border-brand'
                 : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/15'
             }`}
           >
@@ -396,7 +396,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                       onClick={() => handleSwitchServer(srv)}
                       className={`px-2.5 py-1.5 rounded-lg text-xs transition ${
                         activeServerId === srv.serverId
-                          ? 'bg-brand text-white font-semibold'
+                          ? 'bg-brand text-ink font-semibold'
                           : 'bg-white/10 hover:bg-white/20 text-slate-200'
                       }`}
                     >
@@ -431,7 +431,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                   type="checkbox"
                   checked={isSpoiler}
                   onChange={(e) => setIsSpoiler(e.target.checked)}
-                  className="rounded accent-[#ff6b4a]"
+                  className="rounded accent-[#5eead4]"
                 />
                 <span>Tandai sebagai Spoiler</span>
               </label>
@@ -523,7 +523,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                   }}
                   className={`w-full p-3 rounded-xl text-left text-xs font-medium transition ${
                     ep.episodeId === episodeId
-                      ? 'bg-brand text-white font-bold'
+                      ? 'bg-brand text-ink font-bold'
                       : 'bg-white/5 hover:bg-white/15 text-slate-200'
                   }`}
                 >

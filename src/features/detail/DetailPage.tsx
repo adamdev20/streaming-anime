@@ -204,7 +204,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
             {detail.score && (
               <span className="px-2.5 sm:px-3 py-1 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 fill-[#ff6b4a]" /> {detail.score}
+                <Star className="w-3.5 h-3.5 fill-[#5eead4]" /> {detail.score}
               </span>
             )}
             {detail.status && (
