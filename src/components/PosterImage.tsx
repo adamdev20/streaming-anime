@@ -33,6 +33,7 @@ const PosterImageInner: React.FC<PosterImageProps> = ({
     <img
       {...rest}
       src={chain[step]}
+      decoding="async"
       alt={alt}
       referrerPolicy="no-referrer"
       onError={(e) => {

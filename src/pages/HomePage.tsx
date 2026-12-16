@@ -142,7 +142,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Adaptive Ambient Glow from Hero Poster */}
       {activeHero && (
         <div
-          className="pointer-events-none fixed inset-x-0 top-0 h-[440px] sm:h-[520px] opacity-25 blur-[120px] transition-all duration-1000 z-0"
+          className="pointer-events-none fixed inset-x-0 top-0 h-[360px] sm:h-[440px] opacity-20 blur-[80px] sm:blur-[100px] transition-all duration-1000 z-0"
           style={{
             backgroundImage: `url(${activeHero.poster})`,
             backgroundSize: 'cover',

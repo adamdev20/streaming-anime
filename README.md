@@ -17,3 +17,11 @@ Full-stack Anime & Donghua Streaming Web App powered by **React + TypeScript + T
      - `VITE_SUPABASE_URL`
      - `VITE_SUPABASE_ANON_KEY`
      - Sumber data: `https://api.adamsnyder.my.id/api/stream`
+
+
+## UI performance & responsive refinements
+- Reduced backdrop blur intensity, especially on mobile, while preserving the existing glass theme.
+- Added async image decoding for poster images.
+- Enabled browser content-visibility for off-screen anime cards.
+- Added safe-area spacing, keyboard focus visibility, and reduced-motion support.
+- Kept existing routes, API calls, data models, and core layout intact.

@@ -82,3 +82,64 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(244, 117, 33, 0.7);
 }
+
+
+/* Responsive/performance refinements — preserve the existing visual direction. */
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  overscroll-behavior-y: contain;
+}
+
+img {
+  max-width: 100%;
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
+}
+
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 3px;
+}
+
+.liquid-glass,
+.liquid-glass-heavy {
+  /* Keep the glass look while avoiding excessive GPU work. */
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.anime-card-content {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+@media (max-width: 767px) {
+  .liquid-glass,
+  .liquid-glass-heavy {
+    -webkit-backdrop-filter: blur(10px) saturate(125%);
+    backdrop-filter: blur(10px) saturate(125%);
+  }
+
+  /* Keep fixed navigation clear of device safe areas. */
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -33,7 +33,7 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({
   return (
     <div
       onClick={() => onSelect(anime.animeId)}
-      className="group relative flex flex-col cursor-pointer rounded-[20px] sm:rounded-[22px] overflow-hidden liquid-glass transition-all duration-300 hover:-translate-y-1 hover:border-white/30 active:scale-[0.98]"
+      className="anime-card-content group relative flex flex-col cursor-pointer rounded-[20px] sm:rounded-[22px] overflow-hidden liquid-glass transition-all duration-300 hover:-translate-y-1 hover:border-white/30 active:scale-[0.98]"
     >
       {/* Poster Image */}
       <div className="relative aspect-[3/4] overflow-hidden bg-white/5">
