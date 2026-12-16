@@ -1,4 +1,3 @@
-
 export type AnimeSource = 'anime' | 'donghua';
 
 export interface WajikResponse<T> {
@@ -341,6 +340,12 @@ function isUnembeddableUrl(url: string): boolean {
 }
 
 function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
+  // Urutan prioritas: VidHide, lalu Mega, lalu server lain. Ubah di sini kalau perlu.
+  const serverWeight = (title: string): number => {
+    if (/vidhide/i.test(title)) return 3;
+    if (/mega/i.test(title)) return 2;
+    return 1;
+  };
   const qualityWeight = (title: string): number => {
     if (/720/i.test(title)) return 3;
     if (/480/i.test(title)) return 2;
@@ -348,40 +353,11 @@ function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
     return 0;
   };
 
-  const serverWeight = (title: string): number => {
-    if (/desustream/i.test(title)) return -100;
-
-    if (
-      /odstream|blogger|pdrain|pixeldrain|mp4upload|mega|ok\.ru|dailymotion/i.test(
-        title
-      )
-    )
-      return 10;
-
-    if (/vidhide|filemoon|streamwish|kraken|ruby/i.test(title)) return 5;
-
-    return 1;
-  };
-
-  const sortedQualities = [...qualities].sort(
-    (a, b) => qualityWeight(b.title) - qualityWeight(a.title)
-  );
-
-  const candidates: StreamServer[] = [];
-
-  for (const q of sortedQualities) {
-    const sortedServers = [...q.serverList].sort(
-      (a, b) => serverWeight(b.title) - serverWeight(a.title)
-    );
-
-    for (const srv of sortedServers) {
-      if (!/desustream/i.test(srv.title)) {
-        candidates.push(srv);
-      }
-    }
-  }
-
-  return candidates;
+  return qualities
+    .flatMap((q) => q.serverList.map((srv) => ({ srv, q: qualityWeight(q.title) })))
+    .filter(({ srv }) => !/desustream/i.test(srv.title))
+    .sort((a, b) => serverWeight(b.srv.title) - serverWeight(a.srv.title) || b.q - a.q)
+    .map(({ srv }) => srv);
 }
 
 export const animeApi = {
@@ -662,8 +638,9 @@ export const animeApi = {
 
     let defaultServerId = '';
 
-    if (isUnembeddableUrl(streamUrl) && qualities.length > 0) {
-      const candidates = rankCandidateServers(qualities).slice(0, 3);
+    // Selalu coba server prioritas dulu; link default hanya jadi cadangan.
+    if (qualities.length > 0) {
+      const candidates = rankCandidateServers(qualities).slice(0, 4);
 
       for (const candidate of candidates) {
         if (
