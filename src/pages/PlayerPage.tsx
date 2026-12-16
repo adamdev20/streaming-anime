@@ -63,7 +63,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const [loadingStream, setLoadingStream] = useState<boolean>(true);
   const [switchingServer, setSwitchingServer] = useState<boolean>(false);
   const [streamError, setStreamError] = useState<string | null>(null);
-  const [blockPopups, setBlockPopups] = useState<boolean>(true);
+  const [blockPopups, setBlockPopups] = useState<boolean>(false);
   const [lightsOff, setLightsOff] = useState(false);
   const [showEpisodeDrawer, setShowEpisodeDrawer] = useState(false);
   const [xpToast, setXpToast] = useState<string | null>(null);
@@ -193,6 +193,15 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     }
   };
 
+  const handleNextServer = () => {
+    const servers = (streamData?.qualities || [])
+      .flatMap((q) => q.serverList)
+      .filter((s) => !/desustream/i.test(s.title));
+    if (servers.length === 0) return;
+    const current = servers.findIndex((s) => s.serverId === activeServerId);
+    handleSwitchServer(servers[(current + 1) % servers.length]);
+  };
+
   const loadComments = async () => {
     const { data } = await supabase
       .from('episode_comments')
@@ -288,6 +297,14 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                 <span>Anti-Popup: Nonaktif</span>
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNextServer}
+            className="px-2.5 py-1.5 rounded-xl border bg-white/5 border-white/10 text-slate-300"
+          >
+            Server berikutnya
           </button>
 
           <a
