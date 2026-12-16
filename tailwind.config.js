@@ -7,12 +7,12 @@ export default {
         sans: ['Nunito', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['Nunito', 'Nunito', 'sans-serif'],
       },
-      colors: {
-        ink: '#12131F',
-        surface: '#1B1D2E',
-        brand: '#5EEAD4',
-        muted: '#A6AAC4',
-      },
+     colors: {
+  ink: '#0C1517',
+  surface: '#132124',
+  brand: '#6FD6B8',
+  muted: '#9DB5B1',
+},
     },
   },
   plugins: [],
