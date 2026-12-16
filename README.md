@@ -16,4 +16,4 @@ Full-stack Anime & Donghua Streaming Web App powered by **React + TypeScript + T
    - Tambahkan Environment Variables:
      - `VITE_SUPABASE_URL`
      - `VITE_SUPABASE_ANON_KEY`
-     - `VITE_ANIME_API_BASE_URL` (opsional, default: `https://www.sankavollerei.web.id/anime`)
+     - Sumber data: `https://api.adamsnyder.my.id/api/stream`

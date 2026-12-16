@@ -62,13 +62,7 @@ export interface EpisodeStreamData {
   nextEpisodeId?: string | null;
 }
 
-const envVars = (
-  import.meta as unknown as { env?: Record<string, string | undefined> }
-).env;
-
-const API_BASE_URL = (
-  envVars?.VITE_ANIME_API_BASE_URL || 'https://api.adamsnyder.my.id/api/stream'
-).replace(/\/$/, '');
+const API_BASE_URL = 'https://api.adamsnyder.my.id/api/stream';
 
 const animeMetaCache = new Map<string, AnimeSummary>();
 
@@ -149,6 +143,12 @@ async function fetchSanka<T>(
   }
 
   if (json.data) json.data = adaptData(json.data);
+
+  // Kartu donghua di beranda menunjuk halaman episode, yang tidak punya daftar episode.
+  const series = path.replace(/-episode-\d+[^/?]*$/i, '');
+  if (path.startsWith('/donghua/detail/') && series !== path && !json.data?.episodeList?.length) {
+    return fetchSanka<T>(series, init);
+  }
 
   // Mendukung respons dengan maupun tanpa wrapper data.
   // API Donghua Sanka menggunakan struktur JSON langsung di root.
@@ -762,7 +762,7 @@ export const animeApi = {
     } catch {
       const postRes = await fetchSanka<Record<string, any>>(
         `${prefix}/server/${serverId}`,
-        { method: 'POST' }
+        { method: 'GET' }
       );
 
       return String(postRes.data?.url || postRes.data?.embedUrl || '');
