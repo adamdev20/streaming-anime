@@ -270,6 +270,10 @@ function extractSynopsis(rawSynopsis: unknown): string {
     return rawSynopsis.trim();
   }
 
+  // SnyderAPI memakai { paragraphList: [...] }.
+  const list = (rawSynopsis as { paragraphList?: unknown } | null | undefined)?.paragraphList;
+  if (Array.isArray(list)) return extractSynopsis({ paragraphs: list });
+
   if (
     rawSynopsis &&
     typeof rawSynopsis === 'object' &&
