@@ -4,12 +4,14 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        sans: ['Nunito', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Nunito', 'Nunito', 'sans-serif'],
       },
       colors: {
-        obsidian: '#07080C',
-        crunchy: '#F47521',
+        base: '#12131F',
+        surface: '#1B1D2E',
+        brand: '#FF6B4A',
+        muted: '#A6AAC4',
       },
     },
   },

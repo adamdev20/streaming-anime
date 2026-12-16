@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-obsidian: #07080c;
+  --accent-orange: #f47521;
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.25);
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: #f8fafc;
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.panel { background: #1b1d2e; border-radius: 1rem; }
+.panel-float { background: #222438; border: 1px solid #363a57; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.btn-primary { background: #ff6b4a; color: #fff; transition: background-color .2s; }
+.btn-primary:hover:not(:disabled) { background: #ff8265; }
+.chip { display: inline-flex; align-items: center; gap: .25rem; padding: .125rem .5rem; border-radius: 999px; background: rgba(12,13,22,.82); font-size: .75rem; font-weight: 700; }
+.hero-shade { background: linear-gradient(to top, #12131f 15%, rgba(18,19,31,.7) 45%, transparent 75%); }
+@media (min-width: 640px) { .hero-shade { background: linear-gradient(to right, #1b1d2e 55%, transparent 80%); } }
+.anime-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 42%; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: .5rem; }
+.anime-rail > * { scroll-snap-align: start; }
+@media (min-width: 640px) { .anime-rail { grid-auto-columns: 180px; gap: 1rem; } }
+.anime-grid { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 640px) { .anime-grid { gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
+.player-actions { display: grid; gap: .5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.player-actions > button { justify-content: center; }
+@media (min-width: 640px) { .player-actions { display: flex; flex-wrap: wrap; } }
+/* Cegah iOS memperbesar layar saat input difokus */
+@media (max-width: 767px) { input, textarea { font-size: 16px !important; } }
+
+/* Hide horizontal scrollbar on mobile pill strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #07080c;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 117, 33, 0.7);
+}
+
+
+/* Responsive/performance refinements — preserve the existing visual direction. */
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  overscroll-behavior-y: contain;
+}
+
+img {
+  max-width: 100%;
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
+}
+
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 3px;
+}
+
+.anime-card-content {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+@media (max-width: 767px) {
+  /* Keep fixed navigation clear of device safe areas. */
+  body {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
