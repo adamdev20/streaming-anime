@@ -67,7 +67,7 @@ const envVars = (
 ).env;
 
 const API_BASE_URL = (
-  envVars?.VITE_ANIME_API_BASE_URL || 'https://www.sankavollerei.web.id/anime'
+  envVars?.VITE_ANIME_API_BASE_URL || 'https://api.adamsnyder.my.id/api/stream'
 ).replace(/\/$/, '');
 
 const animeMetaCache = new Map<string, AnimeSummary>();
@@ -76,11 +76,48 @@ function buildSourcePrefix(source: AnimeSource): string {
   return source === 'donghua' ? '/donghua' : '';
 }
 
+// Terjemahkan path lama ke format SnyderAPI: /{anime|donghua}/{endpoint}?id=...
+function toSnyderPath(path: string): string {
+  const [route, query = ''] = path.split('?');
+  const parts = route.split('/').filter(Boolean);
+  const type = parts[0] === 'donghua' ? parts.shift() : 'anime';
+  const [name, value] = parts;
+  const params = new URLSearchParams(query);
+  const aliases: Record<string, string> = {
+    anime: 'detail',
+    'ongoing-anime': 'ongoing',
+    'complete-anime': 'completed',
+  };
+  const endpoint = aliases[name] || name;
+
+  if (value) {
+    const key = endpoint === 'search' ? 'q' : /ongoing|completed/.test(endpoint) ? 'page' : 'id';
+    params.set(key, decodeURIComponent(value));
+  }
+  const qs = params.toString();
+  return `/${type}/${endpoint}${qs ? `?${qs}` : ''}`;
+}
+
+// Samakan bentuk data SnyderAPI dengan yang dibaca web ini.
+function adaptData(data: any): any {
+  if (data?.details) {
+    const d = data.details;
+    return d.server?.qualityList
+      ? { ...d, server: { ...d.server, qualities: d.server.qualityList } }
+      : d;
+  }
+  const days = data?.scheduleList || data?.days;
+  if (Array.isArray(days)) {
+    return days.map((x: any) => ({ ...x, day: x.day || x.title }));
+  }
+  return data;
+}
+
 async function fetchSanka<T>(
   path: string,
   init?: RequestInit
 ): Promise<WajikResponse<T>> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${API_BASE_URL}${toSnyderPath(path)}`, {
     ...init,
     headers: {
       Accept: 'application/json',
@@ -110,6 +147,8 @@ async function fetchSanka<T>(
       json?.message || `API Error (${res.status}) pada endpoint ${path}`
     );
   }
+
+  if (json.data) json.data = adaptData(json.data);
 
   // Mendukung respons dengan maupun tanpa wrapper data.
   // API Donghua Sanka menggunakan struktur JSON langsung di root.
