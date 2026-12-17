@@ -1,3 +1,4 @@
+import { buildPath, navigate } from '@/app/router';
 import { toDay } from '@/utils/locale';
 import React, { useEffect, useState } from 'react';
 import {
@@ -181,7 +182,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {history.length > 0 && (
         <section className="relative z-10 mt-8 sm:mt-10 px-3 sm:px-4 max-w-7xl mx-auto">
           <h2 className="text-base sm:text-lg font-display font-bold text-white mb-3.5 sm:mb-4 flex items-center gap-2">
-            <Play className="w-4 h-4 text-brand fill-[#6FD6B8]" />
+            <Play className="w-4 h-4 text-brand fill-[#F47521]" />
             <span>Lanjutkan Menonton</span>
           </h2>
           <div className="flex md:grid md:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
@@ -223,6 +224,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               <Flame className="w-5 h-5 text-brand" />
               <span>{categoryLabel} sedang tayang</span>
             </h2>
+            <button onClick={() => navigate(buildPath({ name: 'schedule', source }))} className="py-2 text-sm font-bold text-brand hover:underline">
+              Lihat jadwal
+            </button>
           </div>
 
           <div className="anime-rail no-scrollbar">
