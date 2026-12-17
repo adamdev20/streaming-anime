@@ -39,6 +39,8 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 }) => {
   const [detail, setDetail] = useState<AnimeDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [historyItem, setHistoryItem] = useState<WatchHistoryItem | null>(null);
   const [watchedSlugs, setWatchedSlugs] = useState<string[]>([]);
@@ -57,16 +59,19 @@ export const DetailPage: React.FC<DetailPageProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setFailed(false);
     setExpandSynopsis(false);
     animeApi.getAnimeDetail(animeId, source).then((data) => {
       if (!active) return;
       setDetail(data);
       setLoading(false);
+    }).catch(() => {
+      if (active) setFailed(true);
     });
     return () => {
       active = false;
     };
-  }, [animeId, source]);
+  }, [animeId, source, retry]);
 
   useEffect(() => {
     if (!profile) {
@@ -139,6 +144,21 @@ export const DetailPage: React.FC<DetailPageProps> = ({
     setListFeedback(`Ditambahkan ke "${list.title}"`);
   };
 
+  if (failed) {
+    return (
+      <div className="pt-28 pb-28 px-4 max-w-md mx-auto text-center">
+        <div className="panel p-6 space-y-4">
+          <h2 className="text-lg font-extrabold">Gagal memuat detail</h2>
+          <p className="text-sm text-muted">Cek koneksi internetmu, lalu coba lagi.</p>
+          <div className="flex justify-center gap-3">
+            <button onClick={() => setRetry(retry + 1)} className="btn-primary h-11 px-5">Coba lagi</button>
+            <button onClick={onBack} className="btn-secondary h-11 px-5">Kembali</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (loading || !detail) {
     return (
       <div className="pt-22 sm:pt-24 px-3 sm:px-4 max-w-5xl mx-auto">
@@ -204,7 +224,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
             {detail.score && (
               <span className="px-2.5 sm:px-3 py-1 rounded-full bg-brand/20 border border-brand/40 text-brand font-bold flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 fill-[#5eead4]" /> {detail.score}
+                <Star className="w-3.5 h-3.5 fill-[#6FD6B8]" /> {detail.score}
               </span>
             )}
             {detail.status && (

@@ -52,7 +52,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full btn-primary flex items-center justify-center shrink-0">
               <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white fill-white" />
             </span>
-            <span className="text-sm sm:text-base md:text-lg max-[420px]:sr-only">
+            <span className="text-sm sm:text-base md:text-lg max-[369px]:sr-only">
               Snyder<span className="text-brand">Stream</span>
             </span>
           </button>
@@ -99,7 +99,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeSource('anime')}
-                className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
+                className={`px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
                   source === 'anime'
                     ? 'bg-brand text-ink shadow'
                     : 'text-slate-300 hover:text-white'
@@ -110,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onChangeSource('donghua')}
-                className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
+                className={`px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition ${
                   source === 'donghua'
                     ? 'bg-brand text-ink shadow'
                     : 'text-slate-300 hover:text-white'
@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       cy="19"
                       r={radius}
                       fill="transparent"
-                      stroke="#5eead4"
+                      stroke="#6FD6B8"
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       strokeDasharray={circumference}
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={onOpenAuth}
                 className="btn-primary text-[11px] sm:text-xs font-semibold  px-3 sm:px-4 py-1.5 sm:py-2 rounded-full flex items-center gap-1.5"
               >
-                <LogIn className="w-3.5 h-3.5" />
+                <LogIn className="hidden sm:block w-3.5 h-3.5" />
                 <span>Masuk</span>
               </button>
             )}

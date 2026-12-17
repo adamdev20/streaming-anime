@@ -201,7 +201,7 @@ export const ProfileAndWatchlistPage: React.FC<{
             {/* XP Progress Bar */}
             <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#5eead4] to-amber-400 rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-[#6FD6B8] to-amber-400 rounded-full transition-all duration-500"
                 style={{ width: `${progress.percent}%` }}
               />
             </div>

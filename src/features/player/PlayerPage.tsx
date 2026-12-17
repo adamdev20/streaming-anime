@@ -431,7 +431,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                   type="checkbox"
                   checked={isSpoiler}
                   onChange={(e) => setIsSpoiler(e.target.checked)}
-                  className="rounded accent-[#5eead4]"
+                  className="rounded accent-[#6FD6B8]"
                 />
                 <span>Tandai sebagai Spoiler</span>
               </label>

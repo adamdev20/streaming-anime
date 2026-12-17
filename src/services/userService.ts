@@ -66,8 +66,8 @@ export function getRankTier(level: number): RankTier {
   if (level >= 16) {
     return {
       title: 'S-Rank Otaku',
-      ringClass: 'ring-2 ring-[#5eead4] shadow-[0_0_15px_rgba(94,234,212,0.55)]',
-      badgeClass: 'bg-[#5eead4]/20 text-teal-300 border-[#5eead4]/40',
+      ringClass: 'ring-2 ring-[#6FD6B8] shadow-[0_0_15px_rgba(111,214,184,0.55)]',
+      badgeClass: 'bg-[#6FD6B8]/20 text-teal-300 border-[#6FD6B8]/40',
     };
   }
   if (level >= 6) {
