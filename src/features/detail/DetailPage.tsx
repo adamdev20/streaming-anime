@@ -11,14 +11,20 @@ import {
   Search,
   Star,
 } from 'lucide-react';
-import { AnimeDetail, AnimeSource, animeApi } from '@/services/animeApi';
+import { AnimeDetail, AnimeSource, animeApi, getFriendlyErrorMessage, toProxyUrl } from '@/services/animeApi';
 import { PosterImage } from '@/components/anime/PosterImage';
+import { StaleBadge } from '@/components/common/StaleBadge';
 import {
   CustomList,
   UserProfile,
   WatchHistoryItem,
   userService,
 } from '@/services/userService';
+import {
+  getLocalHistoryForAnime,
+  LocalWatchEntry,
+  subscribeLocalHistory,
+} from '@/services/localHistory';
 
 interface DetailPageProps {
   animeId: string;
@@ -40,9 +46,11 @@ export const DetailPage: React.FC<DetailPageProps> = ({
   const [detail, setDetail] = useState<AnimeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [historyItem, setHistoryItem] = useState<WatchHistoryItem | null>(null);
+  const [localHistory, setLocalHistory] = useState<LocalWatchEntry | null>(null);
   const [watchedSlugs, setWatchedSlugs] = useState<string[]>([]);
   const [expandSynopsis, setExpandSynopsis] = useState(false);
 
@@ -60,18 +68,27 @@ export const DetailPage: React.FC<DetailPageProps> = ({
     let active = true;
     setLoading(true);
     setFailed(false);
+    setErrorMessage(null);
     setExpandSynopsis(false);
     animeApi.getAnimeDetail(animeId, source).then((data) => {
       if (!active) return;
       setDetail(data);
       setLoading(false);
-    }).catch(() => {
-      if (active) setFailed(true);
+    }).catch((err: unknown) => {
+      if (!active) return;
+      setErrorMessage(getFriendlyErrorMessage(err));
+      setFailed(true);
     });
     return () => {
       active = false;
     };
   }, [animeId, source, retry]);
+
+  useEffect(() => {
+    const refreshLocal = () => setLocalHistory(getLocalHistoryForAnime(source, animeId));
+    refreshLocal();
+    return subscribeLocalHistory(refreshLocal);
+  }, [source, animeId]);
 
   useEffect(() => {
     if (!profile) {
@@ -149,7 +166,9 @@ export const DetailPage: React.FC<DetailPageProps> = ({
       <div className="pt-28 pb-28 px-4 max-w-md mx-auto text-center">
         <div className="panel p-6 space-y-4">
           <h2 className="text-lg font-extrabold">Gagal memuat detail</h2>
-          <p className="text-sm text-muted">Cek koneksi internetmu, lalu coba lagi.</p>
+          <p className="text-sm text-muted">
+            {errorMessage || 'Cek koneksi internetmu, lalu coba lagi.'}
+          </p>
           <div className="flex justify-center gap-3">
             <button onClick={() => setRetry(retry + 1)} className="btn-primary h-11 px-5">Coba lagi</button>
             <button onClick={onBack} className="btn-secondary h-11 px-5">Kembali</button>
@@ -161,8 +180,32 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
   if (loading || !detail) {
     return (
-      <div className="pt-22 sm:pt-24 px-3 sm:px-4 max-w-5xl mx-auto">
-        <div className="panel rounded-[28px] sm:rounded-[32px] h-96 animate-pulse" />
+      <div className="pt-22 sm:pt-24 pb-28 px-3 sm:px-4 max-w-5xl mx-auto space-y-6">
+        <div className="panel rounded-[28px] sm:rounded-[32px] p-5 sm:p-7 md:p-8 flex flex-col md:flex-row gap-5 sm:gap-7 animate-pulse">
+          <div className="w-40 sm:w-48 md:w-60 mx-auto md:mx-0 aspect-[3/4] rounded-[20px] sm:rounded-[24px] bg-white/10 shrink-0" />
+          <div className="flex-1 space-y-4">
+            <div className="h-7 w-3/4 rounded-lg bg-white/10" />
+            <div className="h-3 w-1/2 rounded-full bg-white/5" />
+            <div className="flex gap-2">
+              <div className="h-6 w-20 rounded-full bg-white/10" />
+              <div className="h-6 w-24 rounded-full bg-white/5" />
+            </div>
+            <div className="space-y-2 pt-2">
+              <div className="h-3 w-full rounded-full bg-white/5" />
+              <div className="h-3 w-11/12 rounded-full bg-white/5" />
+              <div className="h-3 w-4/5 rounded-full bg-white/5" />
+            </div>
+            <div className="h-11 w-44 rounded-full bg-white/10" />
+          </div>
+        </div>
+        <div className="panel rounded-[24px] p-5 animate-pulse space-y-3">
+          <div className="h-4 w-40 rounded-full bg-white/10" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div key={n} className="h-11 rounded-xl bg-white/5" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -172,11 +215,18 @@ export const DetailPage: React.FC<DetailPageProps> = ({
       ? detail.episodeList[detail.episodeList.length - 1]
       : null;
 
-  const smartResumeEpisode = historyItem
-    ? { episodeId: historyItem.episode_slug, label: `Lanjut ${historyItem.episode_number}` }
-    : firstEpisode
-    ? { episodeId: firstEpisode.episodeId, label: 'Tonton Episode 1' }
-    : null;
+  const smartResumeEpisode = localHistory
+    ? {
+        episodeId: localHistory.episodeId,
+        label: `Lanjut ${
+          localHistory.episodeNumber || localHistory.episodeTitle || 'Episode terakhir'
+        }`,
+      }
+    : historyItem
+      ? { episodeId: historyItem.episode_slug, label: `Lanjut ${historyItem.episode_number}` }
+      : firstEpisode
+        ? { episodeId: firstEpisode.episodeId, label: 'Tonton Episode 1' }
+        : null;
 
   const isLongSynopsis = detail.synopsis.length > 260;
   const displayedSynopsis =
@@ -190,7 +240,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
       <div
         className="pointer-events-none fixed inset-x-0 top-0 h-[440px] sm:h-[480px] opacity-25 blur-[120px] z-0"
         style={{
-          backgroundImage: `url(${detail.poster})`,
+          backgroundImage: `url(${toProxyUrl(detail.poster)})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -219,6 +269,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({
             {detail.japanese && (
               <p className="text-xs text-muted mt-1">{detail.japanese}</p>
             )}
+            <StaleBadge meta={detail.meta} className="mt-2" />
           </div>
 
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
@@ -350,18 +401,23 @@ export const DetailPage: React.FC<DetailPageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 max-h-[420px] overflow-y-auto pr-0.5">
           {sortedEpisodes.map((ep) => {
             const isWatched = watchedSlugs.includes(ep.episodeId);
+            const isLastWatched = localHistory?.episodeId === ep.episodeId;
             return (
               <button
                 key={ep.episodeId}
                 onClick={() => onPlayEpisode(ep.episodeId, detail.title, detail.poster)}
                 className={`p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
-                  isWatched
+                  isWatched || isLastWatched
                     ? 'bg-white/[0.03] border-emerald-500/30 text-slate-300'
                     : 'bg-white/5 hover:bg-white/15 border-white/10 text-white'
                 }`}
               >
                 <span className="text-xs font-medium truncate">{ep.title}</span>
-                {isWatched ? (
+                {isLastWatched ? (
+                  <span className="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-brand/20 text-brand border border-brand/40">
+                    Terakhir
+                  </span>
+                ) : isWatched ? (
                   <span className="shrink-0 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                     Ditonton
                   </span>

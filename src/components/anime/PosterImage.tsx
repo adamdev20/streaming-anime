@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
+import { toProxyUrl } from '@/services/streamClient';
 
 export const FALLBACK_POSTER =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Crect width='2' height='3' fill='%231e2235'/%3E%3C/svg%3E";
 
-/** Urutan: URL asli, lalu proxy SnyderAPI (khusus donghive), lalu kotak kosong. */
+/**
+ * Urutan: URL proxy API (hindari hotlink/CORS), lalu URL asli, lalu kotak kosong.
+ * Proxy tetap punya fallback ke URL asli supaya poster tetap tampil bila host
+ * belum masuk allowlist Worker.
+ */
 function buildChain(src?: string): string[] {
   if (!src) return [FALLBACK_POSTER];
-  const proxied = /^https:\/\/donghive\.vip\//i.test(src)
-    ? [`https://api.adamsnyder.my.id/api/stream/donghua/image?url=${encodeURIComponent(src)}`]
-    : [];
-  return [src, ...proxied, FALLBACK_POSTER];
+  const proxied = toProxyUrl(src);
+  return Array.from(new Set([proxied, src, FALLBACK_POSTER].filter(Boolean)));
 }
 
 interface PosterImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'src'> {

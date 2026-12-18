@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build output & cache
+dist/
+*.tsbuildinfo
+.vite/
+.wrangler/
+.playwright-mcp/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key

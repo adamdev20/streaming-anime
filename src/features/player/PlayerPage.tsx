@@ -8,6 +8,7 @@ import {
   Eye,
   Lightbulb,
   ListVideo,
+  RefreshCw,
   Send,
   Server,
   Shield,
@@ -21,9 +22,40 @@ import {
   EpisodeStreamData,
   StreamServer,
   animeApi,
+  getFriendlyErrorMessage,
+  toProxyUrl,
 } from '@/services/animeApi';
 import { UserProfile, getRankTier, userService } from '@/services/userService';
 import { supabase } from '@/lib/supabase';
+import { StaleBadge } from '@/components/common/StaleBadge';
+import { saveLocalWatchEntry } from '@/services/localHistory';
+
+/**
+ * Host yang aman/terdaftar di allowlist /proxy API. Embed pihak ketiga lain
+ * (mis. mega.nz, abyssplayer, dailymotion) dimuat langsung agar tidak kena 403.
+ */
+const PROXY_EMBED_HOST_PATTERNS = [
+  /(^|\.)otakudesu\.(?:show|cloud|best)$/i,
+  /(^|\.)donghive\.vip$/i,
+  /(^|\.)desustream\.net$/i,
+  /(^|\.)filedon\.co$/i,
+  /(^|\.)cdn\.odcloud\.net$/i,
+  /(^|\.)bp\.blogspot\.com$/i,
+];
+
+function resolveEmbedSrc(url: string): string {
+  if (!url) return '';
+  try {
+    const normalized = url.startsWith('//') ? `https:${url}` : url;
+    const hostname = new URL(normalized).hostname;
+    if (PROXY_EMBED_HOST_PATTERNS.some((pattern) => pattern.test(hostname))) {
+      return toProxyUrl(url);
+    }
+  } catch {
+    // URL relatif/tidak valid: biarkan dipakai apa adanya.
+  }
+  return url;
+}
 
 interface PlayerPageProps {
   episodeId: string;
@@ -58,11 +90,12 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 }) => {
   const [streamData, setStreamData] = useState<EpisodeStreamData | null>(null);
   const [animeDetail, setAnimeDetail] = useState<AnimeDetail | null>(null);
-  const [embedUrl, setEmbedUrl] = useState<string>('');
+  const [streamUrl, setStreamUrl] = useState<string>('');
   const [activeServerId, setActiveServerId] = useState<string>('');
   const [loadingStream, setLoadingStream] = useState<boolean>(true);
   const [switchingServer, setSwitchingServer] = useState<boolean>(false);
   const [streamError, setStreamError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [blockPopups, setBlockPopups] = useState<boolean>(false);
   const [lightsOff, setLightsOff] = useState(false);
   const [showEpisodeDrawer, setShowEpisodeDrawer] = useState(false);
@@ -80,8 +113,10 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     setXpClaimed(false);
     setLoadingStream(true);
     setStreamError(null);
-    setEmbedUrl('');
+    setStreamUrl('');
     setActiveServerId('');
+    setStreamData(null);
+    setAnimeDetail(null);
 
     async function loadEpisode() {
       try {
@@ -89,21 +124,37 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
         if (!active) return;
 
         setStreamData(data);
-        setEmbedUrl(data.defaultStreamingUrl || '');
+        setStreamUrl(data.defaultStreamingUrl || '');
         setActiveServerId(data.defaultServerId || '');
 
         if (!data.defaultStreamingUrl) {
           setStreamError(
-            'Link stream tidak tersedia. Silakan pilih salah satu server/resolusi di bawah.'
+            data.serverResolveError ||
+              'Link stream tidak tersedia. Silakan pilih salah satu server/resolusi di bawah.'
           );
+        } else if (data.serverResolveError) {
+          setStreamError(data.serverResolveError);
         }
 
         const targetAnimeId =
           data.animeId || episodeId.replace(/-episode-\d+.*$/i, '');
+        const effectiveAnimeTitle = animeTitle || data.title || 'Judul tanpa nama';
+
+        if (targetAnimeId || episodeId) {
+          saveLocalWatchEntry({
+            source,
+            animeId: targetAnimeId || '',
+            animeTitle: effectiveAnimeTitle,
+            posterUrl,
+            episodeId,
+            episodeTitle: data.title || 'Episode',
+            episodeNumber: data.title || undefined,
+          });
+        }
 
         if (targetAnimeId) {
           animeApi
-            .getAnimeDetail(targetAnimeId, source)
+            .getAnimeDetail(targetAnimeId, data.providerSource || source)
             .then((det) => {
               if (active) setAnimeDetail(det);
             })
@@ -115,7 +166,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             .saveWatchProgress({
               userId: profile.id,
               animeId: targetAnimeId,
-              animeTitle: animeTitle || data.title,
+              animeTitle: effectiveAnimeTitle,
               posterUrl,
               episodeId,
               episodeNumber: data.title,
@@ -125,9 +176,8 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
       } catch (err: unknown) {
         if (!active) return;
         setStreamError(
-          err instanceof Error
-            ? err.message
-            : 'Gagal memuat video episode ini. Coba ganti server atau episode lain.'
+          getFriendlyErrorMessage(err) ||
+            'Gagal memuat video episode ini. Coba ganti server atau episode lain.'
         );
       } finally {
         if (active) setLoadingStream(false);
@@ -139,7 +189,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     return () => {
       active = false;
     };
-  }, [episodeId, source]);
+  }, [episodeId, source, reloadKey]);
 
   const triggerXpClaim = async () => {
     if (!profile || !streamData || xpClaimed) return;
@@ -171,35 +221,63 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     return () => clearTimeout(timer);
   }, [profile, streamData, episodeId]);
 
+  const getUsableServers = (): StreamServer[] =>
+    (streamData?.qualities || [])
+      .flatMap((q) => q.serverList)
+      .filter((s) => !/desustream/i.test(s.title) && Boolean(s.serverId));
+
   const handleSwitchServer = async (srv: StreamServer) => {
-    setActiveServerId(srv.serverId);
+    const servers = getUsableServers();
+    const startIndex = servers.findIndex((s) => s.serverId === srv.serverId);
+    const ordered =
+      servers.length > 0
+        ? [
+            ...servers.slice(Math.max(0, startIndex)),
+            ...servers.slice(0, Math.max(0, startIndex)),
+          ]
+        : [srv];
+
     setSwitchingServer(true);
     setStreamError(null);
-    try {
-      const url = await animeApi.getServerEmbedUrl(
-        srv.serverId,
-        source,
-        srv.directUrl
-      );
-      if (url) {
-        setEmbedUrl(url);
-      } else {
-        setStreamError('Server ini tidak mengembalikan link video. Coba server lain.');
+    let lastError: unknown = null;
+    let resolved = false;
+
+    // Coba server yang dipilih, lalu otomatis fallback ke server berikutnya.
+    for (const candidate of ordered) {
+      setActiveServerId(candidate.serverId);
+      try {
+        const url = await animeApi.getServerEmbedUrl(
+          candidate.serverId,
+          streamData?.providerSource || source,
+          candidate.directUrl
+        );
+        if (url) {
+          setStreamUrl(url);
+          resolved = true;
+          lastError = null;
+          break;
+        }
+      } catch (err) {
+        lastError = err;
       }
-    } catch {
-      setStreamError('Gagal mengganti server streaming. Coba pilih server lain.');
-    } finally {
-      setSwitchingServer(false);
     }
+
+    if (!resolved) {
+      setStreamError(
+        lastError
+          ? getFriendlyErrorMessage(lastError)
+          : 'Server ini tidak mengembalikan link video. Coba server lain.'
+      );
+    }
+    setSwitchingServer(false);
   };
 
   const handleNextServer = () => {
-    const servers = (streamData?.qualities || [])
-      .flatMap((q) => q.serverList)
-      .filter((s) => !/desustream/i.test(s.title));
+    const servers = getUsableServers();
     if (servers.length === 0) return;
     const current = servers.findIndex((s) => s.serverId === activeServerId);
-    handleSwitchServer(servers[(current + 1) % servers.length]);
+    const next = servers[(current + 1 + servers.length) % servers.length];
+    void handleSwitchServer(next);
   };
 
   const loadComments = async () => {
@@ -225,8 +303,56 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     loadComments();
   };
 
+  // Keyboard shortcut dasar di halaman watch.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const key = event.key.toLowerCase();
+      if (key === 'arrowleft' && streamData?.prevEpisodeId) {
+        event.preventDefault();
+        onSelectEpisode(streamData.prevEpisodeId);
+      } else if (key === 'arrowright' && streamData?.nextEpisodeId) {
+        event.preventDefault();
+        onSelectEpisode(streamData.nextEpisodeId);
+      } else if (key === 's') {
+        event.preventDefault();
+        handleNextServer();
+      } else if (key === 'l') {
+        setLightsOff((prev) => !prev);
+      } else if (key === 'e') {
+        setShowEpisodeDrawer((prev) => !prev);
+      } else if (key === 'escape') {
+        setShowEpisodeDrawer(false);
+        setLightsOff(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [streamData, activeServerId, source, onSelectEpisode]);
+
+  const embedSrc = streamUrl ? resolveEmbedSrc(streamUrl) : '';
+  const usableServers = getUsableServers();
+
   return (
     <div className="pt-20 sm:pt-24 pb-28 lg:pb-20 px-3 sm:px-4 max-w-7xl mx-auto relative">
+      {streamData?.meta?.stale && (
+        <div className="relative z-40 mb-3">
+          <StaleBadge meta={streamData.meta} />
+        </div>
+      )}
+
       {/* Lights-Off Cinema Overlay */}
       {lightsOff && (
         <div
@@ -245,15 +371,22 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
 
       {/* Video Player Frame */}
       <div className="relative z-40 rounded-[20px] sm:rounded-[26px] overflow-hidden panel aspect-video bg-black">
-        {loadingStream || switchingServer ? (
+        {loadingStream ? (
+          <div className="w-full h-full p-5 sm:p-8 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-slate-900 to-black animate-pulse">
+            <div className="w-12 h-12 rounded-full bg-white/10" />
+            <div className="h-3 w-44 max-w-[70%] rounded-full bg-white/10" />
+            <div className="h-2.5 w-28 rounded-full bg-white/5" />
+            <span className="sr-only">Memuat stream video...</span>
+          </div>
+        ) : switchingServer ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-300 text-xs sm:text-sm">
             <div className="w-7 h-7 border-2 border-brand border-t-transparent rounded-full animate-spin" />
-            <span>{switchingServer ? 'Menghubungkan server...' : 'Memuat stream video...'}</span>
+            <span>Menghubungkan server...</span>
           </div>
-        ) : embedUrl ? (
+        ) : embedSrc ? (
           <iframe
-            key={`${embedUrl}-${blockPopups ? 'shield' : 'open'}`}
-            src={embedUrl}
+            key={`${embedSrc}-${blockPopups ? 'shield' : 'open'}`}
+            src={embedSrc}
             allowFullScreen
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             referrerPolicy="no-referrer"
@@ -267,16 +400,41 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             title={streamData?.title || 'SnyderStream Player'}
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-5 text-center text-slate-300 text-xs sm:text-sm">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-3 px-5 text-center text-slate-300 text-xs sm:text-sm">
             <AlertCircle className="w-6 h-6 text-brand" />
             <span>{streamError || 'Stream video belum tersedia.'}</span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setReloadKey((prev) => prev + 1)}
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Coba lagi
+              </button>
+              {usableServers.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleNextServer}
+                  className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                >
+                  <Server className="w-3.5 h-3.5" /> Ganti Server
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
 
+      {streamError && embedSrc && (
+        <div className="relative z-40 mt-2.5 panel rounded-xl px-3.5 py-2.5 border-amber-400/30 flex items-center gap-2 text-[11px] sm:text-xs text-amber-200">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{streamError}</span>
+        </div>
+      )}
+
       {/* Helper Bar: Anti-Popup Toggle & Direct Link */}
-      {embedUrl && (
-        <div className="relative z-40 mt-2.5 flex items-center justify-between gap-2 px-0.5 text-[11px] sm:text-xs text-muted">
+      {embedSrc && (
+        <div className="relative z-40 mt-2.5 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] sm:text-xs text-muted">
           <button
             type="button"
             onClick={() => setBlockPopups((prev) => !prev)}
@@ -302,13 +460,17 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
           <button
             type="button"
             onClick={handleNextServer}
-            className="px-2.5 py-1.5 rounded-xl border bg-white/5 border-white/10 text-slate-300"
+            disabled={switchingServer || usableServers.length === 0}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border bg-white/5 border-white/10 text-slate-300 disabled:opacity-40"
           >
-            Server berikutnya
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${switchingServer ? 'animate-spin' : ''}`}
+            />
+            <span>Ganti Server</span>
           </button>
 
           <a
-            href={embedUrl}
+            href={embedSrc}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-brand hover:underline font-medium py-1"
@@ -322,10 +484,22 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
       {/* Floating Glass Control Dock */}
       <div className="relative z-40 mt-3 panel rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
         <div className="min-w-0">
-          <h1 className="text-sm sm:text-base md:text-lg font-display font-bold text-white leading-snug line-clamp-2">
-            {streamData?.title || 'Memuat...'}
-          </h1>
-          <p className="text-xs text-muted truncate mt-0.5">{animeTitle}</p>
+          {loadingStream ? (
+            <div className="space-y-2 animate-pulse">
+              <div className="h-4 w-52 max-w-full rounded-full bg-white/10" />
+              <div className="h-2.5 w-32 rounded-full bg-white/5" />
+            </div>
+          ) : (
+            <>
+              <h1 className="text-sm sm:text-base md:text-lg font-display font-bold text-white leading-snug line-clamp-2">
+                {streamData?.title || 'Episode'}
+              </h1>
+              <p className="text-xs text-muted truncate mt-0.5">{animeTitle}</p>
+              <p className="hidden lg:block text-[10px] text-muted mt-1">
+                Shortcut: ←/→ episode • S ganti server • L mode bioskop • E daftar episode
+              </p>
+            </>
+          )}
         </div>
 
         <div className="player-actions">
@@ -356,6 +530,17 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             <Lightbulb className="w-3.5 h-3.5" />
             <span>{lightsOff ? 'Nyalakan lampu' : 'Mode bioskop'}</span>
           </button>
+
+          {usableServers.length > 0 && (
+            <button
+              onClick={handleNextServer}
+              disabled={switchingServer}
+              className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 disabled:opacity-40 text-xs font-medium flex items-center gap-1.5 min-h-[38px]"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-brand ${switchingServer ? 'animate-spin' : ''}`} />
+              <span>Ganti Server</span>
+            </button>
+          )}
 
           {profile && (
             <button

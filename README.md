@@ -1,6 +1,6 @@
 # SnyderStream — Anime & Donghua Streaming
 
-Full-stack Anime & Donghua Streaming Web App powered by **React + TypeScript + Tailwind CSS**, **Cloudflare Pages Functions**, **Supabase**, and **Sanka Vollerei Anime/Donghua API**.
+Full-stack Anime & Donghua Streaming Web App powered by **React + TypeScript + Tailwind CSS**, **Cloudflare Pages Functions**, **Supabase**, and **stream-scraper-api** (`https://apiv2.adamsnyder.my.id`).
 
 ## Fitur Utama
 - **Anime & Donghua Switcher:** Beralih instan antara katalog **Anime** Sub Indo dan **Donghua** Sub Indo langsung dari navbar.
@@ -16,7 +16,8 @@ Full-stack Anime & Donghua Streaming Web App powered by **React + TypeScript + T
    - Tambahkan Environment Variables:
      - `VITE_SUPABASE_URL`
      - `VITE_SUPABASE_ANON_KEY`
-     - Sumber data: `https://api.adamsnyder.my.id/api/stream`
+     - `VITE_STREAM_API_URL` (opsional; default `https://apiv2.adamsnyder.my.id`, fallback `NEXT_PUBLIC_STREAM_API_URL`)
+     - Base URL dibaca terpusat di `src/services/streamClient.ts` (lihat `.env.example`).
 
 
 ## Struktur Folder

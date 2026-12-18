@@ -1,42 +1,53 @@
-// Image proxy untuk poster yang diproteksi hotlink (mis. anichin.*).
-// Pemakaian: /api/img?url=<encoded image url>
-const ALLOWED_HOST = /(^|\.)(anichin\.[a-z]+|donghive\.vip|wp\.com|sanka[a-z]*\.web\.id)$/i;
+// Alias lama proxy gambar: /api/img?url=<encoded image url>
+// Diteruskan ke stream-scraper-api /proxy agar allowlist & penanganan hotlink
+// hanya dikelola di satu tempat (ALLOWLIST_HOSTS di Worker).
+interface Env {
+  STREAM_API_BASE_URL?: string;
+  ANIME_API_BASE_URL?: string;
+}
 
-export const onRequestGet: PagesFunction = async ({ request }) => {
-  const target = new URL(request.url).searchParams.get('url') || '';
+const DEFAULT_STREAM_API_BASE_URL = 'https://apiv2.adamsnyder.my.id';
 
-  let parsed: URL;
+export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+  const incoming = new URL(request.url);
+  const target = incoming.searchParams.get('url') || '';
+
+  if (!target) {
+    return new Response('Bad url', { status: 400 });
+  }
+
+  const base = (
+    env.STREAM_API_BASE_URL ||
+    env.ANIME_API_BASE_URL ||
+    DEFAULT_STREAM_API_BASE_URL
+  )
+    .trim()
+    .replace(/\/+$/, '');
+
+  let proxyUrl: URL;
   try {
-    parsed = new URL(target);
+    proxyUrl = new URL(`${base}/proxy`);
+    proxyUrl.searchParams.set('url', target);
+    const referer = incoming.searchParams.get('referer');
+    if (referer) proxyUrl.searchParams.set('referer', referer);
   } catch {
     return new Response('Bad url', { status: 400 });
   }
 
-  if (!/^https?:$/.test(parsed.protocol) || !ALLOWED_HOST.test(parsed.hostname)) {
-    return new Response('Host not allowed', { status: 403 });
-  }
-
   try {
-    const upstream = await fetch(parsed.toString(), {
+    const upstream = await fetch(proxyUrl.toString(), {
       headers: {
-        Referer: `${parsed.protocol}//${parsed.hostname}/`,
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-        Accept: 'image/avif,image/webp,image/*,*/*;q=0.8',
+        Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
       },
-      cf: { cacheEverything: true, cacheTtl: 86400 },
-    } as RequestInit);
+    });
 
-    const type = upstream.headers.get('content-type') || '';
-    if (!upstream.ok || !type.startsWith('image/')) {
-      return new Response('Upstream error', { status: 502 });
-    }
-
+    const type = upstream.headers.get('content-type') || 'application/octet-stream';
     return new Response(upstream.body, {
-      status: 200,
+      status: upstream.status,
       headers: {
         'Content-Type': type,
-        'Cache-Control': 'public, max-age=86400, s-maxage=604800',
+        'Cache-Control':
+          upstream.headers.get('cache-control') || 'public, max-age=86400',
         'Access-Control-Allow-Origin': '*',
       },
     });

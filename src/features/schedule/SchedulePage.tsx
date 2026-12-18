@@ -1,8 +1,15 @@
 import { dayOrder, toDay, today } from '@/utils/locale';
 import React, { useEffect, useState } from 'react';
-import { Calendar, Search, X } from 'lucide-react';
-import { AnimeSource, AnimeSummary, animeApi } from '@/services/animeApi';
+import { AlertCircle, Calendar } from 'lucide-react';
+import {
+  AnimeSource,
+  AnimeSummary,
+  StreamMeta,
+  animeApi,
+  getFriendlyErrorMessage,
+} from '@/services/animeApi';
 import { AnimeCard } from '@/components/anime/AnimeCard';
+import { StaleBadge } from '@/components/common/StaleBadge';
 
 export const SchedulePage: React.FC<{
   source: AnimeSource;
@@ -11,26 +18,33 @@ export const SchedulePage: React.FC<{
   const [days, setDays] = useState<{ day: string; animeList: AnimeSummary[] }[]>([]);
   const [selectedDay, setSelectedDay] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [meta, setMeta] = useState<StreamMeta | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const categoryLabel = source === 'donghua' ? 'Donghua' : 'Anime';
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
+    setMeta(null);
     animeApi
       .getSchedule(source)
       .then((data) => {
         if (!active) return;
-        const sorted = data
+        const sorted = data.days
           .map((d) => ({ ...d, day: toDay(d.day) }))
           .sort((a, b) => dayOrder(a.day) - dayOrder(b.day));
         setDays(sorted);
+        setMeta(data.meta);
         setSelectedDay(sorted.find((d) => d.day === today())?.day ?? sorted[0]?.day ?? '');
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!active) return;
         setDays([]);
+        setMeta(null);
+        setError(getFriendlyErrorMessage(err));
         setLoading(false);
       });
     return () => {
@@ -42,12 +56,20 @@ export const SchedulePage: React.FC<{
 
   return (
     <div className="pt-20 sm:pt-24 pb-28 lg:pb-20 px-3 sm:px-4 max-w-7xl mx-auto space-y-5 sm:space-y-6">
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
         <Calendar className="w-5 h-5 text-brand" />
         <h1 className="text-lg sm:text-xl font-display font-bold text-white">
           Jadwal Rilis {categoryLabel}
         </h1>
+        <StaleBadge meta={meta} />
       </div>
+
+      {error && (
+        <div className="panel rounded-2xl p-4 border-red-500/40 flex items-center gap-3 text-xs sm:text-sm text-red-200">
+          <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {/* Day Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -69,7 +91,11 @@ export const SchedulePage: React.FC<{
       {loading ? (
         <div className="anime-grid">
           {[1, 2, 3, 4, 5].map((n) => (
-            <div key={n} className="panel rounded-[22px] aspect-[3/4] animate-pulse" />
+            <div key={n} className="space-y-2 animate-pulse">
+              <div className="panel rounded-[22px] aspect-[3/4]" />
+              <div className="h-3 w-4/5 rounded-full bg-white/10" />
+              <div className="h-2.5 w-1/2 rounded-full bg-white/5" />
+            </div>
           ))}
         </div>
       ) : (activeDayObj?.animeList || []).length > 0 ? (
@@ -86,7 +112,9 @@ export const SchedulePage: React.FC<{
         </div>
       ) : (
         <div className="panel rounded-2xl p-8 text-center text-xs sm:text-sm text-muted">
-          Jadwal rilis untuk kategori {categoryLabel} belum tersedia.
+          {error
+            ? 'Jadwal gagal dimuat. Coba lagi beberapa saat lagi.'
+            : `Jadwal rilis untuk kategori ${categoryLabel} belum tersedia.`}
         </div>
       )}
     </div>

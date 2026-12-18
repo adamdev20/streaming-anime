@@ -1,6 +1,6 @@
 import { buildPath, navigate } from '@/app/router';
 import { toDay } from '@/utils/locale';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Bookmark,
@@ -10,10 +10,22 @@ import {
   Flame,
   Play,
 } from 'lucide-react';
-import { AnimeSource, AnimeSummary, animeApi } from '@/services/animeApi';
+import {
+  AnimeSource,
+  AnimeSummary,
+  StreamMeta,
+  animeApi,
+  getFriendlyErrorMessage,
+} from '@/services/animeApi';
 import { UserProfile, WatchHistoryItem, userService } from '@/services/userService';
+import {
+  LocalWatchEntry,
+  getLocalWatchHistory,
+  subscribeLocalHistory,
+} from '@/services/localHistory';
 import { AnimeCard } from '@/components/anime/AnimeCard';
 import { PosterImage } from '@/components/anime/PosterImage';
+import { StaleBadge } from '@/components/common/StaleBadge';
 
 interface HomePageProps {
   source: AnimeSource;
@@ -33,6 +45,8 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [ongoing, setOngoing] = useState<AnimeSummary[]>([]);
   const [completed, setCompleted] = useState<AnimeSummary[]>([]);
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
+  const [localHistory, setLocalHistory] = useState<LocalWatchEntry[]>([]);
+  const [meta, setMeta] = useState<StreamMeta | null>(null);
   const [heroIndex, setHeroIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +58,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     let active = true;
     setLoading(true);
     setError(null);
+    setMeta(null);
     // Kosongkan data lama agar poster katalog sebelumnya tidak ikut tampil.
     setOngoing([]);
     setCompleted([]);
@@ -54,6 +69,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         if (!active) return;
         setOngoing(data.ongoing);
         setCompleted(data.completed);
+        setMeta(data.meta);
         setHeroIndex(0);
         setLoading(false);
       })
@@ -62,9 +78,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         setOngoing([]);
         setCompleted([]);
         setError(
-          err instanceof Error
-            ? err.message
-            : `Katalog ${categoryLabel} sedang gangguan. Coba ganti kategori di atas.`
+          getFriendlyErrorMessage(err) ||
+            `Katalog ${categoryLabel} sedang gangguan. Coba ganti kategori di atas.`
         );
         setLoading(false);
       });
@@ -82,8 +97,51 @@ export const HomePage: React.FC<HomePageProps> = ({
     userService.getWatchHistory(profile.id).then(setHistory).catch(() => setHistory([]));
   }, [profile]);
 
+  useEffect(() => {
+    const refreshLocal = () => setLocalHistory(getLocalWatchHistory());
+    refreshLocal();
+    return subscribeLocalHistory(refreshLocal);
+  }, []);
+
   const spotlightList = ongoing.slice(0, 5);
   const activeHero = spotlightList[heroIndex] || ongoing[0] || completed[0];
+
+  const continueItems = useMemo(() => {
+    const items: Array<{
+      key: string;
+      episodeId: string;
+      animeTitle: string;
+      posterUrl: string;
+      episodeNumber: string;
+    }> = [];
+    const seen = new Set<string>();
+
+    for (const entry of localHistory) {
+      if (entry.source !== source || seen.has(entry.episodeId)) continue;
+      seen.add(entry.episodeId);
+      items.push({
+        key: `local:${entry.episodeId}`,
+        episodeId: entry.episodeId,
+        animeTitle: entry.animeTitle,
+        posterUrl: entry.posterUrl,
+        episodeNumber: entry.episodeNumber || entry.episodeTitle || 'Episode terakhir',
+      });
+    }
+
+    for (const item of history) {
+      if (seen.has(item.episode_slug)) continue;
+      seen.add(item.episode_slug);
+      items.push({
+        key: `server:${item.id}`,
+        episodeId: item.episode_slug,
+        animeTitle: item.anime_title,
+        posterUrl: item.poster_url,
+        episodeNumber: item.episode_number,
+      });
+    }
+
+    return items.slice(0, 6);
+  }, [localHistory, history, source]);
 
   useEffect(() => {
     if (!profile || !activeHero) {
@@ -131,14 +189,33 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       )}
 
+      {/* Stale Cache Badge */}
+      {meta?.stale && (
+        <div className="relative z-10 pt-20 sm:pt-24 px-3 sm:px-4 max-w-7xl mx-auto">
+          <StaleBadge meta={meta} />
+        </div>
+      )}
+
       {/* Hero Spotlight Carousel */}
       <section
         className={`relative z-10 ${
-          error ? 'pt-5' : 'pt-20 sm:pt-24'
+          error
+            ? 'pt-5'
+            : meta?.stale
+              ? 'pt-4'
+              : 'pt-20 sm:pt-24'
         } px-3 sm:px-4 max-w-7xl mx-auto`}
       >
         {loading ? (
-          <div className="panel rounded-3xl h-[420px] animate-pulse" />
+          <div className="panel rounded-3xl p-5 sm:p-8 flex flex-col sm:flex-row items-center gap-5 sm:gap-8 animate-pulse">
+            <div className="w-40 sm:w-52 lg:w-60 shrink-0 aspect-[3/4] rounded-2xl bg-white/10" />
+            <div className="flex-1 w-full space-y-3">
+              <div className="h-3 w-32 rounded-full bg-white/10" />
+              <div className="h-7 w-4/5 rounded-lg bg-white/10" />
+              <div className="h-3 w-2/3 rounded-full bg-white/5" />
+              <div className="h-11 w-44 rounded-full bg-white/10" />
+            </div>
+          </div>
         ) : (
           activeHero && (
             <div className="relative overflow-hidden rounded-3xl bg-surface">
@@ -179,37 +256,53 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* Continue Watching Row (Horizontal snap scroll on mobile, 3-col grid on desktop) */}
-      {history.length > 0 && (
+      {continueItems.length > 0 && (
         <section className="relative z-10 mt-8 sm:mt-10 px-3 sm:px-4 max-w-7xl mx-auto">
           <h2 className="text-base sm:text-lg font-display font-bold text-white mb-3.5 sm:mb-4 flex items-center gap-2">
             <Play className="w-4 h-4 text-brand fill-[#F47521]" />
             <span>Lanjutkan Menonton</span>
           </h2>
           <div className="flex md:grid md:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
-            {history.slice(0, 6).map((item) => (
+            {continueItems.map((item) => (
               <div
-                key={item.id}
+                key={item.key}
                 onClick={() =>
-                  onPlayEpisode(item.episode_slug, item.anime_title, item.poster_url)
+                  onPlayEpisode(item.episodeId, item.animeTitle, item.posterUrl)
                 }
                 className="min-w-[260px] sm:min-w-[280px] md:min-w-0 snap-start panel rounded-2xl p-3 flex items-center gap-3.5 cursor-pointer hover:bg-white/10 transition group"
               >
                 <PosterImage
-                  src={item.poster_url}
-                  alt={item.anime_title}
+                  src={item.posterUrl}
+                  alt={item.animeTitle}
                   className="w-12 h-16 sm:w-14 sm:h-20 rounded-xl object-cover shrink-0"
                 />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs sm:text-sm font-semibold text-white truncate group-hover:text-brand transition">
-                    {item.anime_title}
+                    {item.animeTitle}
                   </p>
                   <p className="text-[11px] sm:text-xs text-brand font-medium mt-1 truncate">
-                    {item.episode_number}
+                    {item.episodeNumber}
                   </p>
                   <div className="w-full h-1 bg-white/10 rounded-full mt-2 overflow-hidden">
                     <div className="w-2/3 h-full bg-brand rounded-full" />
                   </div>
                 </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Loading skeleton for catalog lists */}
+      {loading && (
+        <section className="relative z-10 mt-10 px-3 sm:px-4 max-w-7xl mx-auto">
+          <div className="h-5 w-44 rounded-full bg-white/10 animate-pulse mb-4" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className="space-y-2 animate-pulse">
+                <div className="panel rounded-2xl aspect-[3/4]" />
+                <div className="h-3 w-4/5 rounded-full bg-white/10" />
+                <div className="h-2.5 w-1/2 rounded-full bg-white/5" />
               </div>
             ))}
           </div>

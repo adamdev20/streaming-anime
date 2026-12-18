@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Search, X } from 'lucide-react';
-import { AnimeSource, AnimeSummary, animeApi } from '@/services/animeApi';
+import { AlertCircle, Search, X } from 'lucide-react';
+import {
+  AnimeSource,
+  AnimeSummary,
+  StreamMeta,
+  animeApi,
+  getFriendlyErrorMessage,
+} from '@/services/animeApi';
 import { AnimeCard } from '@/components/anime/AnimeCard';
+import { StaleBadge } from '@/components/common/StaleBadge';
 
 export const SearchPage: React.FC<{
   source: AnimeSource;
@@ -9,6 +16,8 @@ export const SearchPage: React.FC<{
 }> = ({ source, onSelectAnime }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<AnimeSummary[]>([]);
+  const [meta, setMeta] = useState<StreamMeta | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(true);
 
   const categoryLabel = source === 'donghua' ? 'Donghua' : 'Anime';
@@ -16,17 +25,29 @@ export const SearchPage: React.FC<{
   useEffect(() => {
     let active = true;
     const timer = setTimeout(async () => {
+      setSearching(true);
+      setError(null);
+      setMeta(null);
       try {
         if (!query.trim()) {
           const home = await animeApi.getHome(source);
-          if (active) setResults([...home.ongoing, ...home.completed]);
+          if (active) {
+            setResults([...home.ongoing, ...home.completed]);
+            setMeta(home.meta);
+          }
           return;
         }
-        if (active) setSearching(true);
         const data = await animeApi.searchAnime(query.trim(), source);
-        if (active) setResults(data);
-      } catch {
-        if (active) setResults([]);
+        if (active) {
+          setResults(data.list);
+          setMeta(data.meta);
+        }
+      } catch (err: unknown) {
+        if (active) {
+          setResults([]);
+          setMeta(null);
+          setError(getFriendlyErrorMessage(err));
+        }
       } finally {
         if (active) setSearching(false);
       }
@@ -62,10 +83,27 @@ export const SearchPage: React.FC<{
         )}
       </div>
 
+      {meta?.stale && (
+        <div className="flex justify-center">
+          <StaleBadge meta={meta} />
+        </div>
+      )}
+
+      {error && (
+        <div className="panel rounded-2xl p-4 border-red-500/40 flex items-center gap-3 text-xs sm:text-sm text-red-200 max-w-2xl mx-auto">
+          <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {searching ? (
         <div className="anime-grid">
           {[1, 2, 3, 4, 5].map((n) => (
-            <div key={n} className="panel rounded-[22px] aspect-[3/4] animate-pulse" />
+            <div key={n} className="space-y-2 animate-pulse">
+              <div className="panel rounded-[22px] aspect-[3/4]" />
+              <div className="h-3 w-4/5 rounded-full bg-white/10" />
+              <div className="h-2.5 w-1/2 rounded-full bg-white/5" />
+            </div>
           ))}
         </div>
       ) : results.length > 0 ? (
@@ -76,7 +114,11 @@ export const SearchPage: React.FC<{
         </div>
       ) : (
         <div className="panel rounded-2xl p-8 text-center text-xs sm:text-sm text-muted">
-          Tidak ada hasil ditemukan untuk "{query}" di katalog {categoryLabel}.
+          {error
+            ? 'Pencarian gagal dimuat. Coba lagi beberapa saat lagi.'
+            : query.trim()
+              ? `Tidak ada hasil ditemukan untuk "${query}" di katalog ${categoryLabel}.`
+              : `Katalog ${categoryLabel} belum tersedia.`}
         </div>
       )}
     </div>
