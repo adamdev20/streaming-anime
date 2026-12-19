@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -23,6 +23,8 @@ import {
   StreamServer,
   animeApi,
   getFriendlyErrorMessage,
+  getStreamHostname,
+  isFragileStreamUrl,
   rankStreamServers,
   toProxyUrl,
 } from '@/services/animeApi';
@@ -100,6 +102,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const [blockPopups, setBlockPopups] = useState<boolean>(false);
   const [lightsOff, setLightsOff] = useState(false);
   const [showEpisodeDrawer, setShowEpisodeDrawer] = useState(false);
+  const [episodeQuery, setEpisodeQuery] = useState('');
   const [xpToast, setXpToast] = useState<string | null>(null);
   const [xpClaimed, setXpClaimed] = useState(false);
 
@@ -222,11 +225,20 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     return () => clearTimeout(timer);
   }, [profile, streamData, episodeId]);
 
-  const getUsableServers = (): StreamServer[] =>
-    rankStreamServers(streamData?.qualities || []).filter((s) => Boolean(s.serverId));
+  const usableServers = useMemo(
+    () => rankStreamServers(streamData?.qualities || []).filter((s) => Boolean(s.serverId)),
+    [streamData]
+  );
+
+  const drawerEpisodes = useMemo(() => {
+    const list = animeDetail?.episodeList || [];
+    const q = episodeQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((ep) => ep.title.toLowerCase().includes(q));
+  }, [animeDetail, episodeQuery]);
 
   const handleSwitchServer = async (srv: StreamServer) => {
-    const servers = getUsableServers();
+    const servers = usableServers;
     const startIndex = servers.findIndex((s) => s.serverId === srv.serverId);
     const ordered =
       servers.length > 0
@@ -272,7 +284,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   };
 
   const handleNextServer = () => {
-    const servers = getUsableServers();
+    const servers = usableServers;
     if (servers.length === 0) return;
     const current = servers.findIndex((s) => s.serverId === activeServerId);
     const next = servers[(current + 1 + servers.length) % servers.length];
@@ -280,12 +292,16 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   };
 
   const loadComments = async () => {
-    const { data } = await supabase
-      .from('episode_comments')
-      .select('id, content, is_spoiler, created_at, profiles(username, avatar_url, level)')
-      .eq('episode_slug', episodeId)
-      .order('created_at', { ascending: false });
-    if (data) setComments(data as unknown as CommentItem[]);
+    try {
+      const { data, error } = await supabase
+        .from('episode_comments')
+        .select('id, content, is_spoiler, created_at, profiles(username, avatar_url, level)')
+        .eq('episode_slug', episodeId)
+        .order('created_at', { ascending: false });
+      if (!error && data) setComments(data as unknown as CommentItem[]);
+    } catch {
+      // Komentar gagal dimuat tidak boleh mengganggu pemutaran video.
+    }
   };
 
   const handlePostComment = async (e: React.FormEvent) => {
@@ -342,7 +358,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   }, [streamData, activeServerId, source, onSelectEpisode]);
 
   const embedSrc = streamUrl ? resolveEmbedSrc(streamUrl) : '';
-  const usableServers = getUsableServers();
+  const showFragileHostHint = Boolean(embedSrc) && isFragileStreamUrl(streamUrl);
 
   return (
     <div className="pt-20 sm:pt-24 pb-28 lg:pb-20 px-3 sm:px-4 max-w-7xl mx-auto relative">
@@ -428,6 +444,16 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
         <div className="relative z-40 mt-2.5 panel rounded-xl px-3.5 py-2.5 border-amber-400/30 flex items-center gap-2 text-[11px] sm:text-xs text-amber-200">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{streamError}</span>
+        </div>
+      )}
+
+      {showFragileHostHint && (
+        <div className="relative z-40 mt-2.5 panel rounded-xl px-3.5 py-2.5 border-amber-400/30 flex items-center gap-2 text-[11px] sm:text-xs text-amber-200">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>
+            Server ini memakai host yang sering gagal ({getStreamHostname(streamUrl)}). Jika video
+            tidak muncul, pilih server lain atau klik Ganti Server.
+          </span>
         </div>
       )}
 
@@ -652,6 +678,8 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                 <img
                   src={c.profiles?.avatar_url}
                   alt={c.profiles?.username}
+                  loading="lazy"
+                  decoding="async"
                   className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shrink-0 ${tier.ringClass}`}
                 />
                 <div className="flex-1 min-w-0">
@@ -704,15 +732,24 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="mt-4 flex-1 overflow-y-auto space-y-2 pr-1">
-              {(animeDetail?.episodeList || []).map((ep) => (
+            <div className="mt-4">
+              <input
+                type="text"
+                value={episodeQuery}
+                onChange={(e) => setEpisodeQuery(e.target.value)}
+                placeholder="Cari episode..."
+                className="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 outline-none focus:border-brand"
+              />
+            </div>
+            <div className="mt-3 flex-1 overflow-y-auto space-y-2 pr-1">
+              {drawerEpisodes.map((ep) => (
                 <button
                   key={ep.episodeId}
                   onClick={() => {
                     onSelectEpisode(ep.episodeId);
                     setShowEpisodeDrawer(false);
                   }}
-                  className={`w-full p-3 rounded-xl text-left text-xs font-medium transition ${
+                  className={`episode-cell w-full p-3 rounded-xl text-left text-xs font-medium transition ${
                     ep.episodeId === episodeId
                       ? 'bg-brand text-ink font-bold'
                       : 'bg-white/5 hover:bg-white/15 text-slate-200'
@@ -721,6 +758,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                   {ep.title}
                 </button>
               ))}
+              {drawerEpisodes.length === 0 && (
+                <p className="text-xs text-muted px-1">Episode tidak ditemukan.</p>
+              )}
             </div>
           </div>
         </div>

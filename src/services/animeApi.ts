@@ -182,6 +182,67 @@ function normalizeMediaUrl(raw: string): string {
   return url;
 }
 
+/** Host/player yang terbukti bisa diputar atau sering gagal (berdasarkan pengujian). */
+const RELIABLE_STREAM_HOST_PATTERNS = [
+  /(^|\.)desustream\.net$/i,
+  /(^|\.)cdn\.odcloud\.net$/i,
+  /(^|\.)archive\.org$/i,
+  /(^|\.)filedon\.co$/i,
+  /(^|\.)mp4upload\.com$/i,
+  /(^|\.)d\.tube$/i,
+  /(^|\.)googlevideo\.com$/i,
+];
+
+const FRAGILE_STREAM_HOST_PATTERNS = [
+  /(^|\.)mega\.nz$/i,
+  /(^|\.)mega\.co\.nz$/i,
+  /(^|\.)vidhide/i,
+  /(^|\.)vidhigh/i,
+  /(^|\.)vidplay/i,
+  /(^|\.)abyss/i,
+  /(^|\.)dailymotion\.com$/i,
+  /(^|\.)dai\.ly$/i,
+  /(^|\.)odysee\.com$/i,
+  /(^|\.)yourupload\.com$/i,
+  /(^|\.)desudrive\.com$/i,
+];
+
+const FRAGILE_TITLE_PATTERN =
+  /mega|vidhide|vidhigh|vidplay|dailymotion|odysee|yourupload|abyss|desudrive/i;
+
+function extractUrlHostname(raw: string): string {
+  if (!raw) return '';
+  try {
+    const normalized = raw.startsWith('//') ? `https:${raw}` : raw;
+    return new URL(normalized).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Skor keandalan URL embed/hasil resolve server:
+ * - 10: host yang terbukti bisa diputar (DesuStream, MP4Upload, DTube, dll.)
+ * - 5: host netral/belum dikenal
+ * - 1: host yang sering gagal (Mega, VidHide, Dailymotion, Odysee, YouUpload)
+ */
+export function scoreStreamUrl(url: string): number {
+  const host = extractUrlHostname(url);
+  if (!host) return 0;
+  if (FRAGILE_STREAM_HOST_PATTERNS.some((pattern) => pattern.test(host))) return 1;
+  if (RELIABLE_STREAM_HOST_PATTERNS.some((pattern) => pattern.test(host))) return 10;
+  return 5;
+}
+
+export function isFragileStreamUrl(url: string): boolean {
+  const score = scoreStreamUrl(url);
+  return score > 0 && score < 5;
+}
+
+export function getStreamHostname(url: string): string {
+  return extractUrlHostname(url);
+}
+
 function normalizePosterUrl(item: Record<string, any>): string {
   const candidates = [
     item.poster,
@@ -426,29 +487,61 @@ function normalizeQualities(d: Record<string, any>): StreamQuality[] {
 }
 
 /**
- * Urutan prioritas server berdasarkan host/player yang terbukti bisa diputar:
+ * Urutan prioritas server berdasarkan judul + host URL langsung:
  * DesuStream (odcdn/odstream/moedesu), MP4Upload/DTube, lalu Mega dan mirror lain.
- * Dailymotion/Odysee diletakkan paling akhir karena embed-nya bisa menolak domain situs.
+ * Dailymotion/Odysee/YouUpload diletakkan paling akhir karena sering gagal.
  */
 export function rankStreamServers(qualities: StreamQuality[]): StreamServer[] {
-  const serverWeight = (title: string): number => {
-    if (/odcdn|odstream|moedesu|desustream/i.test(title)) return 6;
-    if (/mp4load|mp4upload|dtube|d\.tube/i.test(title)) return 5;
-    if (/mega/i.test(title)) return 2;
-    if (/vidhide/i.test(title)) return 1;
-    return 1;
+  const serverWeight = (srv: StreamServer): number => {
+    const title = srv.title || '';
+    let titleWeight = 50;
+    if (/odcdn|odstream|moedesu|desustream/i.test(title)) titleWeight = 100;
+    else if (/mp4load|mp4upload|dtube|d\.tube/i.test(title)) titleWeight = 90;
+    else if (/mega/i.test(title)) titleWeight = 20;
+    else if (FRAGILE_TITLE_PATTERN.test(title)) titleWeight = 10;
+
+    if (!srv.directUrl) return titleWeight;
+    const hostScore = scoreStreamUrl(srv.directUrl);
+    // URL langsung yang diketahui handal/fragile menimpa tebakan dari judul.
+    if (hostScore >= 10) return Math.max(titleWeight, 95);
+    if (hostScore > 0 && hostScore < 5) return Math.min(titleWeight, 10);
+    return titleWeight;
   };
   const qualityWeight = (title: string): number => {
+    if (/1080/i.test(title)) return 4;
     if (/720/i.test(title)) return 3;
     if (/480/i.test(title)) return 2;
-    if (/1080/i.test(title)) return 1;
+    if (/360/i.test(title)) return 1;
     return 0;
   };
 
   return qualities
     .flatMap((q) => q.serverList.map((srv) => ({ srv, q: qualityWeight(q.title) })))
-    .sort((a, b) => serverWeight(b.srv.title) - serverWeight(a.srv.title) || b.q - a.q)
+    .sort((a, b) => serverWeight(b.srv) - serverWeight(a.srv) || b.q - a.q)
     .map(({ srv }) => srv);
+}
+
+const SERVER_RESOLVE_CACHE_TTL_MS = 60 * 1000;
+const SERVER_RESOLVE_CACHE_MAX = 200;
+const serverResolveCache = new Map<string, { url: string; expiresAt: number }>();
+const serverResolveInFlight = new Map<string, Promise<string>>();
+
+function rememberResolvedServer(key: string, url: string): void {
+  if (serverResolveCache.size >= SERVER_RESOLVE_CACHE_MAX) {
+    const now = Date.now();
+    for (const [entryKey, entry] of serverResolveCache) {
+      if (entry.expiresAt <= now) serverResolveCache.delete(entryKey);
+    }
+    while (serverResolveCache.size >= SERVER_RESOLVE_CACHE_MAX) {
+      const oldestKey = serverResolveCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      serverResolveCache.delete(oldestKey);
+    }
+  }
+  serverResolveCache.set(key, {
+    url,
+    expiresAt: Date.now() + SERVER_RESOLVE_CACHE_TTL_MS,
+  });
 }
 
 async function resolveServerEmbedUrl(
@@ -461,15 +554,32 @@ async function resolveServerEmbedUrl(
   }
 
   const safeServerId = assertSafeId(serverId, 'serverId');
-  const res = await fetchStream<Record<string, any>>(
-    source,
-    'server',
-    { id: safeServerId },
-    { cache: 'no-store' }
-  );
-  const data = res.data || {};
-  const url = data.url || data.embedUrl || data.streamUrl || data.sourceUrl || '';
-  return typeof url === 'string' ? normalizeMediaUrl(url) : '';
+  const cacheKey = `${source}:${safeServerId}`;
+  const cached = serverResolveCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.url;
+  }
+  const pending = serverResolveInFlight.get(cacheKey);
+  if (pending) return pending;
+
+  const job = (async () => {
+    const res = await fetchStream<Record<string, any>>(
+      source,
+      'server',
+      { id: safeServerId },
+      { cache: 'no-store' }
+    );
+    const data = res.data || {};
+    const url = data.url || data.embedUrl || data.streamUrl || data.sourceUrl || '';
+    const normalized = typeof url === 'string' ? normalizeMediaUrl(url) : '';
+    if (normalized) rememberResolvedServer(cacheKey, normalized);
+    return normalized;
+  })().finally(() => {
+    serverResolveInFlight.delete(cacheKey);
+  });
+
+  serverResolveInFlight.set(cacheKey, job);
+  return job;
 }
 
 // Jadwal hanya berisi judul + id, jadi poster diambil dari detail (maks. 3 sekaligus).
@@ -548,35 +658,44 @@ async function fetchEpisodeStreamInternal(
   let resolvedFromServer = false;
 
   // Selalu coba server prioritas dulu; link default hanya jadi cadangan.
+  // Resolve kandidat satu per satu, tetapi lewati kandidat yang ternyata
+  // mengarah ke host sering gagal (Mega/VidHide/Dailymotion) selama masih ada
+  // kandidat lain yang lebih andal.
   if (qualities.length > 0) {
-    const candidates = rankStreamServers(qualities).slice(0, 5);
+    const candidates = rankStreamServers(qualities).slice(0, 8);
+    let selectedUrl = streamUrl;
+    let selectedScore = streamUrl ? scoreStreamUrl(streamUrl) : -1;
+    let selectedServerId = '';
 
     for (const candidate of candidates) {
-      if (candidate.directUrl) {
-        streamUrl = normalizeMediaUrl(candidate.directUrl);
-        defaultServerId = candidate.serverId;
-        resolvedFromServer = true;
-        break;
-      }
-
+      let altUrl = '';
       try {
-        const altUrl = await resolveServerEmbedUrl(
+        altUrl = await resolveServerEmbedUrl(
           candidate.serverId,
           source,
           candidate.directUrl
         );
-
-        if (altUrl) {
-          streamUrl = altUrl;
-          defaultServerId = candidate.serverId;
-          resolvedFromServer = true;
-          lastResolveError = null;
-          break;
-        }
       } catch (error) {
         lastResolveError = error;
-        // Coba kandidat server berikutnya secara otomatis.
+        continue;
       }
+      if (!altUrl) continue;
+
+      resolvedFromServer = true;
+      lastResolveError = null;
+      const candidateScore = scoreStreamUrl(altUrl);
+      if (candidateScore >= selectedScore) {
+        selectedUrl = altUrl;
+        selectedScore = candidateScore;
+        selectedServerId = candidate.serverId;
+      }
+      // Host andal atau netral: langsung pakai, tidak perlu resolve sisanya.
+      if (candidateScore >= 5) break;
+    }
+
+    if (selectedServerId) {
+      streamUrl = selectedUrl;
+      defaultServerId = selectedServerId;
     }
   }
 

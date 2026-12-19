@@ -105,6 +105,11 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
   contain-intrinsic-size: auto 320px;
 }
 
+.episode-cell {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
+}
+
 @media (max-width: 767px) {
   /* Keep fixed navigation clear of device safe areas. */
   body {

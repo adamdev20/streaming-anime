@@ -223,6 +223,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="absolute inset-0 bg-ink/60" />
               <div className="relative flex flex-col sm:flex-row-reverse sm:justify-between items-center gap-5 sm:gap-10 p-5 sm:p-8">
                 <PosterImage src={activeHero.poster} alt={activeHero.title}
+                  loading="eager" fetchPriority="high"
                   className="w-40 sm:w-52 lg:w-60 shrink-0 aspect-[3/4] rounded-2xl object-cover shadow-2xl" />
                 <div className="min-w-0 flex-1 space-y-3 text-center sm:text-left">
                 <p className="text-sm font-bold text-brand">Pilihan {categoryLabel} untukmu</p>

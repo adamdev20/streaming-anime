@@ -7,6 +7,20 @@ export default defineConfig({
   // Izinkan fallback env NEXT_PUBLIC_* selain VITE_*.
   envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('@supabase')) return 'vendor-supabase';
+          if (id.includes('/react/') || id.includes('react-dom') || id.includes('scheduler')) {
+            return 'vendor-react';
+          }
+          return 'vendor';
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

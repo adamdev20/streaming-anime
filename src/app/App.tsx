@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { AnimeSource } from '@/services/animeApi';
 import { UserProfile, userService } from '@/services/userService';
 import { supabase } from '@/lib/supabase';
@@ -13,14 +13,43 @@ import {
 } from '@/app/router';
 import { Navbar } from '@/components/layout/Navbar';
 import { AuthModal } from '@/features/auth/AuthModal';
-import { HomePage } from '@/features/home/HomePage';
-import { DetailPage } from '@/features/detail/DetailPage';
-import { PlayerPage } from '@/features/player/PlayerPage';
-import { SchedulePage } from '@/features/schedule/SchedulePage';
-import { SearchPage } from '@/features/search/SearchPage';
-import { LeaderboardPage } from '@/features/leaderboard/LeaderboardPage';
-import { ProfileAndWatchlistPage } from '@/features/profile/ProfilePage';
 import { Loader2, Lock } from 'lucide-react';
+
+// Halaman di-split per route agar bundle awal lebih kecil dan halaman yang
+// sering dibuka (home/detail/player) dimuat sesuai kebutuhan.
+const HomePage = lazy(() =>
+  import('@/features/home/HomePage').then((m) => ({ default: m.HomePage }))
+);
+const DetailPage = lazy(() =>
+  import('@/features/detail/DetailPage').then((m) => ({ default: m.DetailPage }))
+);
+const PlayerPage = lazy(() =>
+  import('@/features/player/PlayerPage').then((m) => ({ default: m.PlayerPage }))
+);
+const SchedulePage = lazy(() =>
+  import('@/features/schedule/SchedulePage').then((m) => ({ default: m.SchedulePage }))
+);
+const SearchPage = lazy(() =>
+  import('@/features/search/SearchPage').then((m) => ({ default: m.SearchPage }))
+);
+const LeaderboardPage = lazy(() =>
+  import('@/features/leaderboard/LeaderboardPage').then((m) => ({
+    default: m.LeaderboardPage,
+  }))
+);
+const ProfileAndWatchlistPage = lazy(() =>
+  import('@/features/profile/ProfilePage').then((m) => ({
+    default: m.ProfileAndWatchlistPage,
+  }))
+);
+
+function RouteFallback() {
+  return (
+    <div className="pt-32 flex justify-center text-muted">
+      <Loader2 className="w-6 h-6 animate-spin" />
+    </div>
+  );
+}
 
 export function App() {
   const location = useLocation();
@@ -180,6 +209,7 @@ export function App() {
       />
 
       <main>
+        <Suspense fallback={<RouteFallback />}>
         {route.name === 'home' && (
           <HomePage
             key={source}
@@ -283,6 +313,7 @@ export function App() {
             onProfileUpdated={setProfile}
           />
         )}
+        </Suspense>
       </main>
 
       <AuthModal

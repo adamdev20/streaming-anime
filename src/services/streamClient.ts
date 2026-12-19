@@ -441,6 +441,52 @@ async function readEnvelope<T>(
   };
 }
 
+const REQUEST_TIMEOUT_MS = 30000;
+const inFlightEnvelopes = new Map<string, Promise<StreamEnvelope<unknown>>>();
+
+async function fetchAndReadEnvelope<T>(
+  url: string,
+  providerId: StreamProviderId,
+  options: StreamRequestOptions,
+  isServerAction: boolean
+): Promise<StreamEnvelope<T>> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const externalSignal = options.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      // Hasil resolve server mengandung nonce/session sementara: jangan di-cache.
+      cache: options.cache ?? (isServerAction ? 'no-store' : 'default'),
+      signal: controller.signal,
+    });
+    return await readEnvelope<T>(response, providerId);
+  } catch (error) {
+    if (error instanceof StreamApiError) throw error;
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new StreamApiError(
+        'UPSTREAM_TIMEOUT',
+        'Permintaan ke API dibatalkan atau terlalu lama.'
+      );
+    }
+    throw new StreamApiError(
+      'UPSTREAM_ERROR',
+      'Gagal terhubung ke API stream. Periksa koneksi internet.',
+      { httpStatus: 0 }
+    );
+  } finally {
+    clearTimeout(timer);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
 export async function requestStreamEnvelope<T>(
   provider: StreamSource | StreamProviderId | string,
   action: string,
@@ -451,27 +497,22 @@ export async function requestStreamEnvelope<T>(
   const url = buildStreamUrl(providerId, action, params);
   const isServerAction = action === 'server';
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      // Hasil resolve server mengandung nonce/session sementara: jangan di-cache.
-      cache: options.cache ?? (isServerAction ? 'no-store' : 'default'),
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new StreamApiError('UPSTREAM_TIMEOUT', 'Permintaan ke API dibatalkan.');
-    }
-    throw new StreamApiError(
-      'UPSTREAM_ERROR',
-      'Gagal terhubung ke API stream. Periksa koneksi internet.',
-      { httpStatus: 0 }
-    );
+  // Gabungkan request identik yang berjalan bersamaan (mis. detail yang dimuat
+  // PlayerPage dan DetailPage sekaligus) agar hanya satu request jaringan.
+  if (isServerAction || options.signal) {
+    return fetchAndReadEnvelope<T>(url, providerId, options, isServerAction);
   }
 
-  return readEnvelope<T>(response, providerId);
+  const pending = inFlightEnvelopes.get(url);
+  if (pending) return pending as Promise<StreamEnvelope<T>>;
+
+  const job = fetchAndReadEnvelope<T>(url, providerId, options, isServerAction).finally(
+    () => {
+      inFlightEnvelopes.delete(url);
+    }
+  );
+  inFlightEnvelopes.set(url, job as Promise<StreamEnvelope<unknown>>);
+  return job;
 }
 
 export async function fetchStreamProviders(): Promise<{
@@ -484,7 +525,7 @@ export async function fetchStreamProviders(): Promise<{
     response = await fetch(`${STREAM_API_BASE_URL}${STREAM_API_PROVIDERS_PATH}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
-      cache: 'no-store',
+      cache: 'default',
     });
   } catch {
     throw new StreamApiError(

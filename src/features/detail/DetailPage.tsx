@@ -102,6 +102,8 @@ export const DetailPage: React.FC<DetailPageProps> = ({
     userService.getClaimedEpisodesForAnime(profile.id, animeId).then(setWatchedSlugs);
   }, [profile, animeId]);
 
+  const watchedSet = useMemo(() => new Set(watchedSlugs), [watchedSlugs]);
+
   const sortedEpisodes = useMemo(() => {
     if (!detail) return [];
     let list = [...detail.episodeList];
@@ -258,6 +260,8 @@ export const DetailPage: React.FC<DetailPageProps> = ({
         <PosterImage
           src={detail.poster}
           alt={detail.title}
+          loading="eager"
+          fetchPriority="high"
           className="w-40 sm:w-48 md:w-60 mx-auto md:mx-0 aspect-[3/4] rounded-[20px] sm:rounded-[24px] object-cover border border-white/20 shadow-2xl shrink-0"
         />
 
@@ -400,13 +404,13 @@ export const DetailPage: React.FC<DetailPageProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 max-h-[420px] overflow-y-auto pr-0.5">
           {sortedEpisodes.map((ep) => {
-            const isWatched = watchedSlugs.includes(ep.episodeId);
+            const isWatched = watchedSet.has(ep.episodeId);
             const isLastWatched = localHistory?.episodeId === ep.episodeId;
             return (
               <button
                 key={ep.episodeId}
                 onClick={() => onPlayEpisode(ep.episodeId, detail.title, detail.poster)}
-                className={`p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
+                className={`episode-cell p-3 rounded-xl border text-left flex items-center justify-between gap-2 transition ${
                   isWatched || isLastWatched
                     ? 'bg-white/[0.03] border-emerald-500/30 text-slate-300'
                     : 'bg-white/5 hover:bg-white/15 border-white/10 text-white'

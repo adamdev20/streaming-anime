@@ -23,6 +23,7 @@ const PosterImageInner: React.FC<PosterImageProps> = ({
   src,
   alt = '',
   onError,
+  loading = 'lazy',
   ...rest
 }) => {
   const chain = buildChain(src);
@@ -33,6 +34,7 @@ const PosterImageInner: React.FC<PosterImageProps> = ({
       {...rest}
       src={chain[step]}
       decoding="async"
+      loading={loading}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={(e) => {
