@@ -425,16 +425,17 @@ function normalizeQualities(d: Record<string, any>): StreamQuality[] {
   return [];
 }
 
-function isUnembeddableUrl(url: string): boolean {
-  if (!url) return true;
-  return /desustream/i.test(url);
-}
-
-function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
-  // Urutan prioritas: VidHide, lalu Mega, lalu server lain.
+/**
+ * Urutan prioritas server berdasarkan host/player yang terbukti bisa diputar:
+ * DesuStream (odcdn/odstream/moedesu), MP4Upload/DTube, lalu Mega dan mirror lain.
+ * Dailymotion/Odysee diletakkan paling akhir karena embed-nya bisa menolak domain situs.
+ */
+export function rankStreamServers(qualities: StreamQuality[]): StreamServer[] {
   const serverWeight = (title: string): number => {
-    if (/vidhide/i.test(title)) return 3;
+    if (/odcdn|odstream|moedesu|desustream/i.test(title)) return 6;
+    if (/mp4load|mp4upload|dtube|d\.tube/i.test(title)) return 5;
     if (/mega/i.test(title)) return 2;
+    if (/vidhide/i.test(title)) return 1;
     return 1;
   };
   const qualityWeight = (title: string): number => {
@@ -446,7 +447,6 @@ function rankCandidateServers(qualities: StreamQuality[]): StreamServer[] {
 
   return qualities
     .flatMap((q) => q.serverList.map((srv) => ({ srv, q: qualityWeight(q.title) })))
-    .filter(({ srv }) => !/desustream/i.test(srv.title))
     .sort((a, b) => serverWeight(b.srv.title) - serverWeight(a.srv.title) || b.q - a.q)
     .map(({ srv }) => srv);
 }
@@ -549,10 +549,10 @@ async function fetchEpisodeStreamInternal(
 
   // Selalu coba server prioritas dulu; link default hanya jadi cadangan.
   if (qualities.length > 0) {
-    const candidates = rankCandidateServers(qualities).slice(0, 5);
+    const candidates = rankStreamServers(qualities).slice(0, 5);
 
     for (const candidate of candidates) {
-      if (candidate.directUrl && !isUnembeddableUrl(candidate.directUrl)) {
+      if (candidate.directUrl) {
         streamUrl = normalizeMediaUrl(candidate.directUrl);
         defaultServerId = candidate.serverId;
         resolvedFromServer = true;
@@ -566,7 +566,7 @@ async function fetchEpisodeStreamInternal(
           candidate.directUrl
         );
 
-        if (altUrl && !isUnembeddableUrl(altUrl)) {
+        if (altUrl) {
           streamUrl = altUrl;
           defaultServerId = candidate.serverId;
           resolvedFromServer = true;

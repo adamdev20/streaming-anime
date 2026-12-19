@@ -23,6 +23,7 @@ import {
   StreamServer,
   animeApi,
   getFriendlyErrorMessage,
+  rankStreamServers,
   toProxyUrl,
 } from '@/services/animeApi';
 import { UserProfile, getRankTier, userService } from '@/services/userService';
@@ -222,9 +223,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   }, [profile, streamData, episodeId]);
 
   const getUsableServers = (): StreamServer[] =>
-    (streamData?.qualities || [])
-      .flatMap((q) => q.serverList)
-      .filter((s) => !/desustream/i.test(s.title) && Boolean(s.serverId));
+    rankStreamServers(streamData?.qualities || []).filter((s) => Boolean(s.serverId));
 
   const handleSwitchServer = async (srv: StreamServer) => {
     const servers = getUsableServers();
@@ -479,6 +478,13 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </a>
         </div>
+      )}
+
+      {embedSrc && blockPopups && (
+        <p className="relative z-40 mt-2 text-[11px] text-amber-300/80">
+          Mode Anti-Popup aktif. Sebagian player pihak ketiga menolak berjalan di dalam
+          sandbox—nonaktifkan Anti-Popup jika video tidak muncul.
+        </p>
       )}
 
       {/* Floating Glass Control Dock */}
