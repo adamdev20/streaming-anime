@@ -846,7 +846,12 @@ export const animeApi = {
           sourceUrl: pickSourceUrl(ep),
         };
       })
-      .filter((ep: { episodeId: string }) => Boolean(ep.episodeId));
+      // Entri "pembatas-episode-..." dari Otakudesu adalah placeholder divisi
+      // (mis. "Episode 1-900 dalam proses") dan tidak bisa dibuka (502).
+      .filter(
+        (ep: { episodeId: string }) =>
+          Boolean(ep.episodeId) && !/^pembatas-/i.test(ep.episodeId)
+      );
 
     // Donghive mengembalikan halaman episode sebagai "detail" dengan episodeList
     // kosong. Buat entri episode sintetis agar episode tetap bisa ditonton.
