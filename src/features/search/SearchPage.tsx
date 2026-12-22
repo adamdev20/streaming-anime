@@ -1,8 +1,8 @@
-import { AlertCircle, SearchX, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import type { AnimeSource } from '@/app/source';
 import { AnimeCard } from '@/components/anime/AnimeCard';
+import { AlertCircle, SearchX, X } from '@/components/common/icons';
 import { StaleBadge } from '@/components/common/StaleBadge';
 import { useHome, useSearch } from '@/lib/catalog-queries';
 import { getFriendlyErrorMessage } from '@/services/animeApi';

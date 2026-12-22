@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Play, Star } from 'lucide-react';
 import type React from 'react';
 import { PosterImage } from '@/components/anime/PosterImage';
+import { Play, Star } from '@/components/common/icons';
 import { detailQueryOptions } from '@/lib/catalog-queries';
 import type { AnimeSource, AnimeSummary } from '@/services/animeApi';
 import { toDay } from '@/utils/locale';
@@ -36,7 +36,7 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({
       params={{ source, animeId: anime.animeId }}
       className="group block w-full text-left"
     >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-surface-2 ring-1 ring-hairline transition duration-200 group-hover:ring-faint/50">
+      <div className="poster-frame relative aspect-[3/4] overflow-hidden rounded-md bg-surface-2 ring-1 ring-hairline transition duration-200 group-hover:ring-faint/50">
         <PosterImage
           src={poster}
           alt={anime.title}

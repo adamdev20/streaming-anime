@@ -1,4 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { AnimeSource } from '@/app/source';
+import { PosterImage } from '@/components/anime/PosterImage';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -9,11 +13,7 @@ import {
   Plus,
   Search,
   Star,
-} from 'lucide-react';
-import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
-import type { AnimeSource } from '@/app/source';
-import { PosterImage } from '@/components/anime/PosterImage';
+} from '@/components/common/icons';
 import { StaleBadge } from '@/components/common/StaleBadge';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAuthDialog } from '@/features/auth/useAuthDialog';

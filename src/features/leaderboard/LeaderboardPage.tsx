@@ -1,6 +1,6 @@
-import { Crown, Trophy } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { Crown, Trophy } from '@/components/common/icons';
 import { Avatar } from '@/components/layout/Navbar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getApiErrorMessage } from '@/lib/api';

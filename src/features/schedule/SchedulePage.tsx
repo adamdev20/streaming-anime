@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
-import { AlertCircle, CalendarDays } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { AnimeSource } from '@/app/source';
 import { AnimeCard } from '@/components/anime/AnimeCard';
+import { AlertCircle, CalendarDays } from '@/components/common/icons';
 import { StaleBadge } from '@/components/common/StaleBadge';
 import { useSchedule } from '@/lib/catalog-queries';
 import { getFriendlyErrorMessage } from '@/services/animeApi';

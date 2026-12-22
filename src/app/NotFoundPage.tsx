@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { Compass } from 'lucide-react';
 import type React from 'react';
+import { Compass } from '@/components/common/icons';
 
 /** Halaman 404 SPA untuk rute yang tidak dikenal (bukan redirect paksa). */
 export const NotFoundPage: React.FC<{ title?: string; message?: string }> = ({

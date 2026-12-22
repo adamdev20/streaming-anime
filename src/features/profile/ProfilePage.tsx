@@ -1,8 +1,16 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Bookmark, Check, FolderHeart, LogOut, Trash2, Trophy, UserRound } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { PosterImage } from '@/components/anime/PosterImage';
+import {
+  Bookmark,
+  Check,
+  FolderHeart,
+  LogOut,
+  Trash2,
+  Trophy,
+  UserRound,
+} from '@/components/common/icons';
 import { Avatar } from '@/components/layout/Navbar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAuthDialog } from '@/features/auth/useAuthDialog';

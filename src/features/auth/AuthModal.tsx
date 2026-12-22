@@ -1,6 +1,6 @@
-import { Loader2, Lock, Mail, User, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { Loader2, Lock, Mail, User, X } from '@/components/common/icons';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getApiErrorMessage } from '@/lib/api';
 

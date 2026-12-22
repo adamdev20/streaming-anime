@@ -1,4 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
+import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { AnimeSource } from '@/app/source';
 import {
   AlertCircle,
   CheckCircle2,
@@ -16,10 +19,7 @@ import {
   Sparkles,
   Trash2,
   X,
-} from 'lucide-react';
-import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AnimeSource } from '@/app/source';
+} from '@/components/common/icons';
 import { StaleBadge } from '@/components/common/StaleBadge';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useAuthDialog } from '@/features/auth/useAuthDialog';

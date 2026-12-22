@@ -1,4 +1,7 @@
 import { Link, useRouterState } from '@tanstack/react-router';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { AnimeSource } from '@/app/source';
 import {
   Bookmark,
   CalendarDays,
@@ -9,10 +12,7 @@ import {
   Sun,
   Trophy,
   UserRound,
-} from 'lucide-react';
-import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
-import type { AnimeSource } from '@/app/source';
+} from '@/components/common/icons';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
@@ -269,7 +269,7 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
 
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 gap-0.5 border-t border-hairline bg-page/95 px-2 pt-1.5 backdrop-blur-md pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="dock fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 gap-0.5 border-t border-hairline bg-page/95 px-2 pt-1.5 backdrop-blur-md pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         {[
           { label: 'Beranda', icon: House, to: '/$source', tab: 'home', params: { source } },
@@ -307,7 +307,7 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
                 active ? 'text-brand' : 'text-muted hover:text-content'
               }`}
             >
-              <Icon className="h-4 w-4" strokeWidth={active ? 2.25 : 1.75} />
+              <Icon className="h-4 w-4" weight={active ? 'fill' : 'duotone'} />
               <span className="text-[11px] font-medium leading-none">{item.label}</span>
             </Link>
           );

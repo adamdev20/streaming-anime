@@ -1,10 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { AlertCircle, Check, Play, Plus } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { type AnimeSource, storeSource } from '@/app/source';
 import { AnimeCard } from '@/components/anime/AnimeCard';
 import { PosterImage } from '@/components/anime/PosterImage';
+import { AlertCircle, Check, Play, Plus } from '@/components/common/icons';
 import { Rail } from '@/components/common/Rail';
 import { StaleBadge } from '@/components/common/StaleBadge';
 import { useAuth } from '@/features/auth/AuthProvider';

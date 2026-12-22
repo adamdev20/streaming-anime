@@ -1,5 +1,5 @@
-import { AlertTriangle } from 'lucide-react';
 import type { FC } from 'react';
+import { AlertTriangle } from '@/components/common/icons';
 import type { StreamMeta } from '@/services/streamClient';
 
 interface StaleBadgeProps {
