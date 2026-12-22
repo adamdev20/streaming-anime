@@ -1,0 +1,18 @@
+name = "streaming-anime"
+main = "worker/index.ts"
+compatibility_date = "2026-12-21"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "snyderstream-db"
+database_id = "dc58d057-bceb-46c5-a99a-43e06ed98b6a"
+migrations_dir = "worker/db/migrations"
+
+[observability]
+enabled = true
