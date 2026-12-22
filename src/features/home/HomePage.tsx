@@ -179,72 +179,95 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
 
             <div className="relative mx-auto max-w-[1500px] px-4 pb-8 pt-24 sm:px-6 sm:pt-28 lg:px-10 lg:pb-12 lg:pt-32">
               <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
-                <div className="min-w-0 max-w-2xl">
-                  <p className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
-                    <span className="h-1 w-1 rounded-full bg-brand" />
-                    Pilihan {source === 'donghua' ? 'Donghua' : 'Anime'} untukmu
-                  </p>
-                  <h1 className="font-display text-3xl font-extrabold leading-[1.05] text-content sm:text-4xl lg:text-5xl">
-                    {activeHero.title}
-                  </h1>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
-                    {activeHero.episodes && <span>Episode {activeHero.episodes}</span>}
-                    {toDay(activeHero.releaseDay) && <span>· {toDay(activeHero.releaseDay)}</span>}
-                    <span>· Sub Indo</span>
-                    {heroRank > 0 && (
-                      <span className="inline-flex items-center gap-1 font-semibold text-content">
-                        · <span className="text-brand">#{heroRank}</span> Sedang Tren
-                      </span>
+                <div className="flex gap-4">
+                  {/* Poster kecil di mobile/tablet; desktop memakai poster besar di kanan. */}
+                  <Link
+                    to="/$source/detail/$animeId"
+                    params={{ source, animeId: activeHero.animeId }}
+                    aria-label={`Lihat detail ${activeHero.title}`}
+                    className="shrink-0 self-start lg:hidden"
+                  >
+                    <div className="aspect-[2/3] w-20 overflow-hidden rounded-lg border border-hairline bg-surface-2 shadow-lg sm:w-24">
+                      <PosterImage
+                        src={activeHero.poster}
+                        alt={activeHero.title}
+                        loading="eager"
+                        fetchPriority="high"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  </Link>
+                  <div className="min-w-0 max-w-2xl">
+                    <p className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
+                      <span className="h-1 w-1 rounded-full bg-brand" />
+                      Pilihan {source === 'donghua' ? 'Donghua' : 'Anime'} untukmu
+                    </p>
+                    <h1 className="font-display text-3xl font-extrabold leading-[1.05] text-content sm:text-4xl lg:text-5xl">
+                      {activeHero.title}
+                    </h1>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
+                      {activeHero.episodes && <span>Episode {activeHero.episodes}</span>}
+                      {toDay(activeHero.releaseDay) && (
+                        <span>· {toDay(activeHero.releaseDay)}</span>
+                      )}
+                      <span>· Sub Indo</span>
+                      {heroRank > 0 && (
+                        <span className="inline-flex items-center gap-1 font-semibold text-content">
+                          · <span className="text-brand">#{heroRank}</span> Sedang Tren
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-3 line-clamp-2 max-w-md text-sm leading-relaxed text-muted sm:line-clamp-3">
+                      Streaming {activeHero.title} Sub Indo dengan jadwal rilis terbaru, daftar
+                      episode lengkap, dan pengalaman menonton tanpa gangguan iklan berlapis.
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                      <Link
+                        to="/$source/detail/$animeId"
+                        params={{ source, animeId: activeHero.animeId }}
+                        className="btn btn-primary h-11 px-6 text-sm"
+                      >
+                        <Play className="h-4 w-4 fill-current" /> Tonton Sekarang
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={handleHeroBookmark}
+                        disabled={toggleWatchlist.isPending}
+                        className="btn btn-secondary h-11 px-5 text-sm"
+                      >
+                        {watchlistStatus.data ? (
+                          <Check className="h-4 w-4" />
+                        ) : (
+                          <Plus className="h-4 w-4" />
+                        )}
+                        {watchlistStatus.data ? 'Tersimpan' : 'Watchlist'}
+                      </button>
+                    </div>
+
+                    {spotlightList.length > 1 && (
+                      <div className="mt-5 flex items-center gap-2">
+                        {spotlightList.map((item, i) => (
+                          <button
+                            key={item.animeId}
+                            type="button"
+                            onClick={() => setHeroIndex(i)}
+                            aria-label={`Tampilkan pilihan ${i + 1}`}
+                            aria-pressed={i === heroIndex}
+                            className="py-2"
+                          >
+                            <span
+                              className={`block h-1 rounded-full transition-all ${
+                                i === heroIndex
+                                  ? 'w-8 bg-brand'
+                                  : 'w-4 bg-faint/40 hover:bg-faint/70'
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  <p className="mt-3 line-clamp-2 max-w-md text-sm leading-relaxed text-muted sm:line-clamp-3">
-                    Streaming {activeHero.title} Sub Indo dengan jadwal rilis terbaru, daftar
-                    episode lengkap, dan pengalaman menonton tanpa gangguan iklan berlapis.
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                    <Link
-                      to="/$source/detail/$animeId"
-                      params={{ source, animeId: activeHero.animeId }}
-                      className="btn btn-primary h-11 px-6 text-sm"
-                    >
-                      <Play className="h-4 w-4 fill-current" /> Tonton Sekarang
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleHeroBookmark}
-                      disabled={toggleWatchlist.isPending}
-                      className="btn btn-secondary h-11 px-5 text-sm"
-                    >
-                      {watchlistStatus.data ? (
-                        <Check className="h-4 w-4" />
-                      ) : (
-                        <Plus className="h-4 w-4" />
-                      )}
-                      {watchlistStatus.data ? 'Tersimpan' : 'Watchlist'}
-                    </button>
-                  </div>
-
-                  {spotlightList.length > 1 && (
-                    <div className="mt-5 flex items-center gap-2">
-                      {spotlightList.map((item, i) => (
-                        <button
-                          key={item.animeId}
-                          type="button"
-                          onClick={() => setHeroIndex(i)}
-                          aria-label={`Tampilkan pilihan ${i + 1}`}
-                          aria-pressed={i === heroIndex}
-                          className="py-2"
-                        >
-                          <span
-                            className={`block h-1 rounded-full transition-all ${
-                              i === heroIndex ? 'w-8 bg-brand' : 'w-4 bg-faint/40 hover:bg-faint/70'
-                            }`}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 {/* Poster portrait 2:3 sebagai kartu, bukan latar penuh. */}

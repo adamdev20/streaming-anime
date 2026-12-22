@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { AlertCircle, Calendar } from 'lucide-react';
+import { AlertCircle, CalendarDays } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { AnimeSource } from '@/app/source';
@@ -29,7 +29,7 @@ export const SchedulePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
   return (
     <div className="mx-auto max-w-[1500px] space-y-5 px-4 pb-24 pt-20 sm:px-6 sm:pt-24 lg:px-10 lg:pb-16">
       <div className="flex flex-wrap items-center gap-2.5">
-        <Calendar className="h-5 w-5 text-brand" />
+        <CalendarDays className="h-5 w-5 text-brand" />
         <h1 className="font-display text-lg font-bold text-content sm:text-xl">
           Jadwal Rilis {source === 'donghua' ? 'Donghua' : 'Anime'}
         </h1>

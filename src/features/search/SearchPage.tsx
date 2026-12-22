@@ -1,4 +1,4 @@
-import { AlertCircle, Search, X } from 'lucide-react';
+import { AlertCircle, SearchX, X } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import type { AnimeSource } from '@/app/source';
@@ -34,7 +34,7 @@ export const SearchPage: React.FC<{ source: AnimeSource }> = ({ source }) => {
   return (
     <div className="mx-auto max-w-[1500px] space-y-5 px-4 pb-24 pt-20 sm:px-6 sm:pt-24 lg:px-10 lg:pb-16">
       <div className="mx-auto flex max-w-2xl items-center gap-3 rounded-lg border border-hairline bg-surface px-4 py-3 focus-within:border-faint/60">
-        <Search className="h-4 w-4 shrink-0 text-brand sm:h-5 sm:w-5" />
+        <SearchX className="h-4 w-4 shrink-0 text-brand sm:h-5 sm:w-5" />
         <input
           type="text"
           value={query}

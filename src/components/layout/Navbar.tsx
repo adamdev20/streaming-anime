@@ -1,8 +1,8 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
   Bookmark,
-  Calendar,
-  Home,
+  CalendarDays,
+  House,
   LogIn,
   Moon,
   Search,
@@ -94,14 +94,35 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
             : 'border-b border-transparent bg-gradient-to-b from-page/90 via-page/50 to-transparent'
         }`}
       >
-        <nav className="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-2 px-4 sm:gap-5 sm:px-6 lg:px-10">
+        <nav className="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-1.5 px-3 sm:gap-5 sm:px-6 lg:px-10">
           <Link
             to="/$source"
             params={{ source }}
-            className="shrink-0 font-display text-base font-extrabold tracking-tight text-content sm:text-lg"
+            aria-label="SnyderStream — beranda"
+            className="flex shrink-0 items-center gap-1.5"
           >
-            Snyder<span className="text-brand">Stream</span>
+            <LogoMark className="h-7 w-7 min-[380px]:hidden" />
+            <span className="hidden font-display text-[15px] font-extrabold tracking-tight text-content min-[380px]:inline sm:text-lg">
+              Snyder<span className="text-brand">Stream</span>
+            </span>
           </Link>
+
+          {/* Mobile/tablet: pengalih katalog Anime <-> Donghua (desktop pakai tautan di bawah). */}
+          <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-hairline bg-surface/60 p-0.5 lg:hidden">
+            {(['anime', 'donghua'] as const).map((s) => (
+              <Link
+                key={s}
+                to="/$source"
+                params={{ source: s }}
+                aria-current={source === s ? 'page' : undefined}
+                className={`rounded-full px-1.5 py-1 text-[10px] font-semibold transition-colors min-[380px]:px-2 min-[380px]:text-[11px] ${
+                  source === s ? 'bg-brand text-white' : 'text-muted hover:text-content'
+                }`}
+              >
+                {s === 'anime' ? 'Anime' : 'Donghua'}
+              </Link>
+            ))}
+          </div>
 
           <div className="hidden items-center gap-1 lg:flex">
             {primaryLinks.map((item) => {
@@ -225,10 +246,11 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
                 type="button"
                 onClick={onOpenAuth}
                 disabled={!isReady}
-                className="btn btn-primary h-9 px-3 text-xs sm:px-4"
+                aria-label="Masuk"
+                className="btn btn-primary h-9 w-9 px-0 text-xs sm:w-auto sm:px-4"
               >
-                <LogIn className="hidden h-3.5 w-3.5 sm:block" />
-                <span>Masuk</span>
+                <LogIn className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Masuk</span>
               </button>
             )}
 
@@ -250,10 +272,10 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
         className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 gap-0.5 border-t border-hairline bg-page/95 px-2 pt-1.5 backdrop-blur-md pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         {[
-          { label: 'Beranda', icon: Home, to: '/$source', tab: 'home', params: { source } },
+          { label: 'Beranda', icon: House, to: '/$source', tab: 'home', params: { source } },
           {
             label: 'Jadwal',
-            icon: Calendar,
+            icon: CalendarDays,
             to: '/$source/schedule',
             tab: 'schedule',
             params: { source },
@@ -285,7 +307,7 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
                 active ? 'text-brand' : 'text-muted hover:text-content'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4" strokeWidth={active ? 2.25 : 1.75} />
               <span className="text-[11px] font-medium leading-none">{item.label}</span>
             </Link>
           );
@@ -294,6 +316,38 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
     </>
   );
 };
+
+/** Logo mark soft (senada favicon.svg): bingkai film + tombol play. */
+export const LogoMark: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="ss-logo-g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#FF5A62" />
+        <stop offset="1" stopColor="#E50914" />
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="18" fill="#111114" />
+    <rect
+      x="4"
+      y="4"
+      width="56"
+      height="56"
+      rx="15"
+      fill="none"
+      stroke="url(#ss-logo-g)"
+      strokeOpacity="0.35"
+      strokeWidth="1.5"
+    />
+    <rect x="16" y="21" width="32" height="22" rx="7" fill="url(#ss-logo-g)" />
+    <path
+      d="M28.5 27.5 37 32l-8.5 4.5Z"
+      fill="#111114"
+      stroke="#111114"
+      strokeWidth="2.5"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 /** Avatar dengan fallback otomatis bila URL eksternal gagal dimuat. */
 export const Avatar: React.FC<{

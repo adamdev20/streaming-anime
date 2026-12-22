@@ -6,6 +6,53 @@ Anime & Donghua streaming app: React SPA + Cloudflare Worker (Hono) + D1 (Drizzl
 - Upstream katalog/media: `https://api.adamsnyder.my.id` (SnyderAPI)
 - Spesifikasi lengkap proyek: [`SPEC.md`](./SPEC.md)
 
+## Ringkasan Proyek (untuk developer/AI selanjutnya)
+
+**Apa ini:** aplikasi streaming Anime & Donghua Sub Indo dengan dua katalog
+(`/anime`, `/donghua`), akun pengguna, gamifikasi XP/level/streak, watchlist,
+riwayat tonton, custom list, komentar per episode, dan leaderboard.
+
+**Data dari mana:**
+- Katalog, detail, episode, dan media (iframe/mirror server) berasal dari
+  SnyderAPI `https://api.adamsnyder.my.id` (diakses frontend langsung; tidak
+  menyimpan katalog di D1).
+- Data pengguna (akun, sesi, profil, watchlist, riwayat, XP, komentar) disimpan
+  di D1 milik sendiri lewat Worker `streaming-anime`.
+
+**Batasan penting yang harus dipatuhi saat mengubah kode:**
+- Satu origin: frontend dan API sama domain, jadi tidak ada CORS. Jangan
+  menambah header CORS tanpa alasan.
+- Auth bukan layanan pihak ketiga: password PBKDF2 (100.000 iterasi, sudah
+  diukur aman di Worker Free), sesi cookie `ss_session` HttpOnly/SameSite=Lax.
+  Jangan mengganti dengan Supabase/NextAuth dsb tanpa persetujuan.
+- `Origin` wajib dicek untuk request yang mengubah data (middleware
+  `validateOrigin`, origin salah → 403).
+- Rute `/api/*` yang belum terdaftar harus tetap JSON 404 (jangan jadi 401) —
+  middleware auth hanya dipasang di path terdaftar.
+- Envelope respons selalu `{ ok: true, data }` atau
+  `{ ok: false, error: { code, message } }` (lihat `worker/lib/response.ts`).
+- URL lama harus tetap jalan (SPA fallback); jangan menghapus rute.
+- Semua token warna lewat CSS variable di `src/index.css` (dark default,
+  light via `data-theme="light"`), bukan warna hardcoded.
+
+**Fitur utama yang sudah ada:**
+- Beranda hero spotlight (dengan poster di mobile), rail Top 10, ongoing.
+- Detail judul + daftar episode dengan urutan terbaru/terlama.
+- Player theater multi-server/resolusi, auto-fallback server, mirror, anti-popup,
+  komentar episode, shortcut keyboard.
+- Auth modal, profil (XP/level/rank, avatar preset), watchlist, leaderboard
+  all-time + weekly, halaman privacy/terms, 404.
+
+**Yang masih terbuka:**
+- Upload avatar ke R2 belum aktif.
+- Reset password / verifikasi email belum ada.
+- Beberapa detail UI mobile masih diidentifikasi (tap target kecil, dll.) di
+  audit terakhir.
+
+**Alur kerja yang disarankan:** baca `SPEC.md` (keputusan terkunci ada di
+bagian 2), ubah kode, lalu jalankan `npm run build` + `npx vitest run` sebelum
+deploy.
+
 ## Arsitektur
 
 ```
