@@ -15,6 +15,7 @@ import {
   SESSION_COOKIE,
   SESSION_TTL_MS,
 } from '../lib/session';
+import { isoWeekKey, wibDate } from '../lib/xp';
 import { requireAuth } from '../middleware/auth';
 import type { AppEnv } from '../types';
 
@@ -33,7 +34,7 @@ function publicUser(user: typeof users.$inferSelect, profile: typeof profiles.$i
     profile: {
       avatar_url: profile.avatarUrl,
       xp: profile.xp,
-      weekly_xp: profile.weeklyXp,
+      weekly_xp: profile.weeklyXpWeek === isoWeekKey(wibDate(Date.now())) ? profile.weeklyXp : 0,
       level: profile.level,
       total_episodes_watched: profile.totalEpisodesWatched,
       streak_days: profile.streakDays,
@@ -119,6 +120,11 @@ authRoutes.post('/login', async (c) => {
   }
   const { email, password } = parsed.data;
   const db = createDb(c.env.DB);
+
+  const ipLimit = await consumeRateLimit(db, 'loginIp', clientIp(c));
+  if (!ipLimit.allowed) {
+    return jsonError(c, 'RATE_LIMITED', 'Terlalu banyak percobaan login. Coba lagi nanti.');
+  }
 
   const limit = await consumeRateLimit(db, 'login', `${clientIp(c)}:${email}`);
   if (!limit.allowed) {

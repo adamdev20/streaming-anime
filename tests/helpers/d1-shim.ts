@@ -70,7 +70,7 @@ export class D1Shim {
     this.db.exec('BEGIN');
     try {
       const out = [];
-      for (const s of statements) out.push(await s.run());
+      for (const s of statements) out.push(await s.all()); // seperti D1: hasil RETURNING ikut dikembalikan
       this.db.exec('COMMIT');
       return out;
     } catch (err) {

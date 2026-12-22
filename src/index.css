@@ -33,10 +33,10 @@
   --accent-soft: rgba(229, 9, 20, 0.14);
 
   /* Radius konsisten */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
 
   /* Motion tokens */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -155,11 +155,12 @@
 
   /* Tombol: sentence case, tanpa uppercase paksa, tanpa shadow keras. */
   .btn {
+    /* bentuk pil */
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: var(--radius-md);
+    border-radius: 9999px;
     font-weight: 600;
     line-height: 1;
     transition:
@@ -433,4 +434,11 @@
   ::view-transition-new(root) {
     animation: none;
   }
+}
+
+/* Ikon lebih lembut: garis tipis dan membulat di seluruh aplikasi. */
+.lucide {
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

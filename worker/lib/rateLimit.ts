@@ -6,12 +6,18 @@ const WINDOW_MS: Record<string, number> = {
   login: 10 * 60 * 1000,
   register: 60 * 60 * 1000,
   comment: 60 * 1000,
+  loginIp: 10 * 60 * 1000,
+  claim: 40 * 1000,
+  claimDay: 24 * 60 * 60 * 1000,
 };
 
 const LIMITS: Record<string, number> = {
   login: 10,
   register: 5,
   comment: 5,
+  loginIp: 30,
+  claim: 1,
+  claimDay: 40,
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

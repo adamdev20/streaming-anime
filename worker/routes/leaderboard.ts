@@ -4,6 +4,7 @@ import { leaderboardQuerySchema } from '../../shared/schemas';
 import { createDb } from '../db/client';
 import { profiles, users } from '../db/schema';
 import { success } from '../lib/response';
+import { isoWeekKey, wibDate } from '../lib/xp';
 import type { AppEnv } from '../types';
 
 export const leaderboardRoutes = new Hono<AppEnv>();
@@ -23,6 +24,9 @@ leaderboardRoutes.get('/', async (c) => {
     })
     .from(profiles)
     .innerJoin(users, eq(users.id, profiles.userId))
+    .where(
+      mode === 'weekly' ? eq(profiles.weeklyXpWeek, isoWeekKey(wibDate(Date.now()))) : undefined
+    )
     .orderBy(mode === 'weekly' ? desc(profiles.weeklyXp) : desc(profiles.xp))
     .limit(100);
 

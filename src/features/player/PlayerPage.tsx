@@ -120,6 +120,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const postComment = usePostComment(episodeId);
   const deleteComment = useDeleteComment(episodeId);
   const claimXp = useClaimEpisodeXp();
+  const claimMutate = claimXp.mutate; // stabil, agar timer tidak ter-reset tiap render
   const saveProgress = useSaveWatchProgress();
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -203,7 +204,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   useEffect(() => {
     if (!profile || !streamData || xpClaimed) return;
     const timer = setTimeout(() => {
-      claimXp.mutate(
+      claimMutate(
         { animeSlug: targetAnimeId, episodeSlug: episodeId },
         {
           onSuccess: (res) => {
@@ -221,7 +222,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
       );
     }, 45000);
     return () => clearTimeout(timer);
-  }, [profile, streamData, episodeId, xpClaimed, claimXp, targetAnimeId]);
+  }, [profile, streamData, episodeId, xpClaimed, claimMutate, targetAnimeId]);
 
   useEffect(
     () => () => {
@@ -654,31 +655,10 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             )}
 
             {profile && (
-              <button
-                type="button"
-                onClick={() =>
-                  claimXp.mutate(
-                    { animeSlug: targetAnimeId, episodeSlug: episodeId },
-                    {
-                      onSuccess: (res) => {
-                        setXpClaimed(true);
-                        if (res.claimed) {
-                          setXpToast(
-                            res.leveled_up
-                              ? `Selamat! Naik ke Level ${res.new_level} (+${res.xp_gained} XP)`
-                              : `+${res.xp_gained} XP didapat dari menonton episode ini!`
-                          );
-                        }
-                      },
-                    }
-                  )
-                }
-                disabled={xpClaimed || claimXp.isPending}
-                className="btn h-9 border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
-              >
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-500">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>{xpClaimed ? 'XP Diklaim' : 'Klaim XP'}</span>
-              </button>
+                {xpClaimed ? 'XP didapat' : 'XP otomatis setelah 45 detik'}
+              </span>
             )}
 
             <button
