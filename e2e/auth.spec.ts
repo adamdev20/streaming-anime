@@ -60,7 +60,8 @@ test.describe('AuthModal', () => {
 
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('demo_otaku').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Keluar' }).first()).toBeVisible();
+    // Tombol keluar sekarang ada di halaman profil.
+    await page.locator('header').getByRole('link', { name: 'Profil' }).click();
 
     await page.getByRole('button', { name: 'Keluar' }).first().click();
     await expect(page.getByRole('button', { name: 'Masuk', exact: true })).toBeVisible();

@@ -205,9 +205,10 @@ const PRESET_GRADIENTS: Record<string, [string, string]> = {
 
 export const AVATAR_PRESETS = Object.keys(PRESET_GRADIENTS);
 
-function presetSvg(name: string): string {
+function presetSvg(name: string, username?: string): string {
   const [from, to] = PRESET_GRADIENTS[name] ?? PRESET_GRADIENTS.cherry;
-  const label = name.slice(0, 1).toUpperCase();
+  // Inisial nama pengguna; karakter XML dibuang agar SVG tetap valid.
+  const label = (username?.replace(/[<>&]/g, '').trim() || name).slice(0, 1).toUpperCase();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="64" height="64" fill="url(#g)"/><text x="32" y="41" font-family="system-ui,sans-serif" font-size="28" font-weight="700" fill="#fff" text-anchor="middle">${label}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
@@ -216,9 +217,9 @@ function presetSvg(name: string): string {
  * Ubah `avatar_url` dari API menjadi src gambar yang bisa dirender:
  * preset → SVG lokal, https:// → apa adanya, kosong/invalid → preset default.
  */
-export function resolveAvatarSrc(avatarUrl?: string | null): string {
+export function resolveAvatarSrc(avatarUrl?: string | null, username?: string): string {
   const raw = String(avatarUrl ?? '').trim();
-  if (raw.startsWith('preset:')) return presetSvg(raw.slice('preset:'.length));
+  if (raw.startsWith('preset:')) return presetSvg(raw.slice('preset:'.length), username);
   if (/^https:\/\//i.test(raw)) return raw;
-  return presetSvg('cherry');
+  return presetSvg('cherry', username);
 }

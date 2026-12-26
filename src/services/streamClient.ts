@@ -29,6 +29,9 @@ function resolveStreamApiBaseUrl(): string {
 export const SNYDER_API_BASE_URL = resolveStreamApiBaseUrl();
 export const STREAM_API_BASE_URL = SNYDER_API_BASE_URL;
 
+/** Dokumentasi API publik: selalu domain utama, tidak ikut env. */
+export const API_DOCS_URL = DEFAULT_STREAM_API_BASE_URL;
+
 function resolveStreamApiKey(): string {
   const env = import.meta.env as ImportMetaEnv & Record<string, string | undefined>;
   const raw = env.VITE_STREAM_API_KEY ?? '';

@@ -198,10 +198,6 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
                     </div>
                   </Link>
                   <div className="min-w-0 max-w-2xl">
-                    <p className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand">
-                      <span className="h-1 w-1 rounded-full bg-brand" />
-                      Pilihan {source === 'donghua' ? 'Donghua' : 'Anime'} untukmu
-                    </p>
                     <h1 className="font-display text-3xl font-extrabold leading-[1.05] text-content sm:text-4xl lg:text-5xl">
                       {activeHero.title}
                     </h1>
@@ -217,10 +213,6 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
                         </span>
                       )}
                     </div>
-                    <p className="mt-3 line-clamp-2 max-w-md text-sm leading-relaxed text-muted sm:line-clamp-3">
-                      Streaming {activeHero.title} Sub Indo dengan jadwal rilis terbaru, daftar
-                      episode lengkap, dan pengalaman menonton tanpa gangguan iklan berlapis.
-                    </p>
 
                     <div className="mt-5 flex flex-wrap items-center gap-2.5">
                       <Link

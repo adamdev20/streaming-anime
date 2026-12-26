@@ -58,12 +58,6 @@ export const LegalPage: React.FC<{ kind: 'privacy' | 'terms' }> = ({ kind }) => 
             <p className="mt-1.5 text-xs leading-relaxed text-muted sm:text-sm">{section.body}</p>
           </section>
         ))}
-        {isPrivacy && (
-          <p className="text-[11px] text-muted">
-            Ringkasan ini menjelaskan praktik data aplikasi; untuk pertanyaan lebih lanjut kunjungi
-            adamsnyder.my.id.
-          </p>
-        )}
       </div>
     </div>
   );

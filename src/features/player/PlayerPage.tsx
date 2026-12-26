@@ -556,16 +556,6 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={handleNextServer}
-              disabled={switchingServer || usableServers.length === 0}
-              className={iconButton}
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${switchingServer ? 'animate-spin' : ''}`} />
-              <span>Ganti Server</span>
-            </button>
-
             <a
               href={embedSrc}
               target="_blank"
@@ -600,9 +590,6 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                 </h1>
                 <p className="mt-0.5 truncate text-xs text-muted">
                   {animeTitle || effectiveAnimeTitle}
-                </p>
-                <p className="mt-1 hidden text-[10px] text-faint lg:block">
-                  Shortcut: ←/→ episode • S ganti server • L mode bioskop • E daftar episode
                 </p>
               </>
             )}
@@ -675,9 +662,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
         {/* ===== Server & resolusi ===== */}
         {streamData && streamData.qualities.length > 0 && (
           <div className="mt-4 space-y-3 rounded-lg border border-hairline bg-surface p-3.5 sm:p-4">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted sm:text-xs">
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted">
               <Server className="h-4 w-4 text-brand" />
-              <span>Pilih Resolusi &amp; Server Streaming</span>
+              <span>Resolusi dan server</span>
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {streamData.qualities.map((q) => (
