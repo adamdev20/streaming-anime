@@ -57,6 +57,9 @@ export const watchHistory = sqliteTable(
     animeSlug: text('anime_slug').notNull(),
     animeTitle: text('anime_title').notNull(),
     posterUrl: text('poster_url'),
+    source: text('source', { enum: ['anime', 'donghua'] })
+      .notNull()
+      .default('anime'),
     episodeSlug: text('episode_slug').notNull(),
     episodeNumber: text('episode_number').notNull(),
     updatedAt: integer('updated_at').notNull(),
@@ -77,6 +80,9 @@ export const watchlist = sqliteTable(
     animeSlug: text('anime_slug').notNull(),
     animeTitle: text('anime_title').notNull(),
     posterUrl: text('poster_url'),
+    source: text('source', { enum: ['anime', 'donghua'] })
+      .notNull()
+      .default('anime'),
     createdAt: integer('created_at').notNull(),
   },
   (t) => [
@@ -109,6 +115,9 @@ export const customListItems = sqliteTable(
     animeSlug: text('anime_slug').notNull(),
     animeTitle: text('anime_title').notNull(),
     posterUrl: text('poster_url'),
+    source: text('source', { enum: ['anime', 'donghua'] })
+      .notNull()
+      .default('anime'),
     addedAt: integer('added_at').notNull(),
   },
   (t) => [

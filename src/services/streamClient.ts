@@ -25,23 +25,17 @@ function resolveStreamApiBaseUrl(): string {
   return DEFAULT_STREAM_API_BASE_URL;
 }
 
-/** Satu-satunya sumber base URL upstream katalog/media. */
+/** Domain API untuk /proxy media (sengaja beda origin dari sesi pengguna). */
 export const SNYDER_API_BASE_URL = resolveStreamApiBaseUrl();
 export const STREAM_API_BASE_URL = SNYDER_API_BASE_URL;
+
+/** JSON katalog lewat route /api milik app sendiri (Worker -> scraper). */
+export const STREAM_ROUTE_PREFIX = '/api/stream';
 
 /** Dokumentasi API publik: selalu domain utama, tidak ikut env. */
 export const API_DOCS_URL = DEFAULT_STREAM_API_BASE_URL;
 
-function resolveStreamApiKey(): string {
-  const env = import.meta.env as ImportMetaEnv & Record<string, string | undefined>;
-  const raw = env.VITE_STREAM_API_KEY ?? '';
-  return typeof raw === 'string' ? raw.trim() : '';
-}
-
-/** API key opsional untuk kuota lebih tinggi; kosong = mode anonim. */
-export const STREAM_API_KEY = resolveStreamApiKey();
-
-export const STREAM_API_PROVIDERS_PATH = '/api/stream/providers';
+export const STREAM_API_PROVIDERS_PATH = `${STREAM_ROUTE_PREFIX}/providers`;
 
 export interface StreamMeta {
   cached: boolean;
@@ -132,8 +126,8 @@ const FRIENDLY_ERROR_MESSAGES: Record<string, string> = {
   UPSTREAM_TIMEOUT: 'Sumber terlalu lama merespons. Coba lagi atau ganti ke server lain.',
   UPSTREAM_RATE_LIMITED: 'Sumber membatasi jumlah permintaan. Tunggu sebentar lalu coba lagi.',
   RATE_LIMITED: 'Terlalu banyak permintaan ke API. Tunggu sebentar lalu coba lagi.',
-  INVALID_API_KEY: 'API key tidak valid atau kedaluwarsa. Periksa konfigurasi VITE_STREAM_API_KEY.',
-  API_KEY_REQUIRED: 'API ini mewajibkan API key. Set VITE_STREAM_API_KEY di environment frontend.',
+  INVALID_API_KEY: 'API key tidak valid atau kedaluwarsa.',
+  API_KEY_REQUIRED: 'API ini mewajibkan API key.',
   PARSE_FAILED:
     'Gagal membaca data dari sumber. Format halaman sumber mungkin berubah, coba lagi nanti.',
   UPSTREAM_ERROR: 'Terjadi gangguan saat mengambil data dari sumber. Coba lagi beberapa saat lagi.',
@@ -262,7 +256,7 @@ export function buildStreamUrl(
   params: Record<string, string | number | null | undefined> = {}
 ): string {
   const providerId = resolveProviderId(provider);
-  const base = `${STREAM_API_BASE_URL}/api/stream/${encodeURIComponent(
+  const base = `${STREAM_ROUTE_PREFIX}/${encodeURIComponent(
     providerId
   )}/${encodeURIComponent(action)}`;
   const search = new URLSearchParams();
@@ -469,9 +463,7 @@ async function fetchAndReadEnvelope<T>(
   try {
     const response = await fetch(url, {
       method: 'GET',
-      headers: STREAM_API_KEY
-        ? { Accept: 'application/json', 'X-API-Key': STREAM_API_KEY }
-        : { Accept: 'application/json' },
+      headers: { Accept: 'application/json' },
       // Hasil resolve server mengandung nonce/session sementara: jangan di-cache.
       cache: options.cache ?? (isServerAction ? 'no-store' : 'default'),
       signal: controller.signal,
@@ -529,11 +521,9 @@ export async function fetchStreamProviders(): Promise<{
 }> {
   let response: Response;
   try {
-    response = await fetch(`${STREAM_API_BASE_URL}${STREAM_API_PROVIDERS_PATH}`, {
+    response = await fetch(STREAM_API_PROVIDERS_PATH, {
       method: 'GET',
-      headers: STREAM_API_KEY
-        ? { Accept: 'application/json', 'X-API-Key': STREAM_API_KEY }
-        : { Accept: 'application/json' },
+      headers: { Accept: 'application/json' },
       cache: 'default',
     });
   } catch {

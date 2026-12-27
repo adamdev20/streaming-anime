@@ -109,7 +109,8 @@ export function useClaimEpisodeXp() {
   return useMutation({
     mutationFn: ({ animeSlug, episodeSlug }: { animeSlug: string; episodeSlug: string }) =>
       userApi.claimEpisodeXp(animeSlug, episodeSlug),
-    onSuccess: async (result) => {
+    onSuccess: async (result, { animeSlug }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.claimedEpisodes(animeSlug) });
       if (!result.claimed) return;
       const fresh: UserProfile = await userApi.me();
       setProfile(fresh);

@@ -7,7 +7,14 @@ const linkClass = 'text-muted transition-colors hover:text-content';
 export const Footer: React.FC = () => (
   <footer className="mt-14 border-t border-hairline px-4 pb-28 pt-8 sm:px-6 lg:px-10 lg:pb-8">
     <div className="mx-auto max-w-[1500px] space-y-4">
-      <p className="font-display text-base font-extrabold text-content">SnyderStream</p>
+      <img
+        src="/brand/logo.webp"
+        alt="SnyderStream"
+        width={600}
+        height={640}
+        loading="lazy"
+        className="h-auto w-32"
+      />
       <p className="max-w-xl text-[13px] leading-relaxed text-muted">
         Tempat nonton anime dan donghua subtitle Indonesia. Cek jadwal rilis, lanjutkan episode
         terakhir, simpan judul favorit ke watchlist, dan ngobrol di kolom diskusi tiap episode.

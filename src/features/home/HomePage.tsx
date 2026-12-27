@@ -60,6 +60,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
 
   useEffect(() => {
     if (spotlightList.length <= 1) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % spotlightList.length);
     }, 7000);
@@ -73,29 +74,26 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
       animeTitle: string;
       posterUrl: string;
       episodeNumber: string;
-      progress: number;
     }> = [];
     const seen = new Set<string>();
+    const seenAnime = new Set<string>();
 
     for (const entry of localHistory) {
       if (entry.source !== source || seen.has(entry.episodeId) || !entry.posterUrl) continue;
       seen.add(entry.episodeId);
-      const epMatch = Number(
-        entry.episodeNumber?.match(/\d+/)?.[0] ?? entry.episodeTitle?.match(/\d+/)?.[0]
-      );
+      seenAnime.add(entry.animeId);
       items.push({
         key: `local:${entry.episodeId}`,
         episodeId: entry.episodeId,
         animeTitle: seriesTitle(entry.animeTitle),
         posterUrl: entry.posterUrl,
         episodeNumber: entry.episodeNumber || entry.episodeTitle || 'Episode terakhir',
-        // Progres sebenarnya tidak disimpan per detik; tampilkan indikator ringan.
-        progress: Number.isFinite(epMatch) ? 0.35 : 0.35,
       });
     }
 
     for (const item of historyQuery.data ?? []) {
-      if (seen.has(item.episode_slug)) continue;
+      if (item.source !== source || seen.has(item.episode_slug)) continue;
+      if (seenAnime.has(item.anime_slug)) continue;
       seen.add(item.episode_slug);
       const localPoster = localHistory.find(
         (entry) => entry.source === source && entry.animeId === item.anime_slug
@@ -108,14 +106,16 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
         animeTitle: seriesTitle(item.anime_title),
         posterUrl,
         episodeNumber: item.episode_number,
-        progress: 0.35,
       });
     }
 
     return items.slice(0, 8);
   }, [localHistory, historyQuery.data, source]);
 
-  const trending = useMemo(() => [...ongoing, ...completed].slice(0, 10), [ongoing, completed]);
+  const trending = useMemo(() => {
+    const unique = new Map([...ongoing, ...completed].map((item) => [item.animeId, item]));
+    return [...unique.values()].slice(0, 10);
+  }, [ongoing, completed]);
 
   const openPlayer = (episodeId: string, animeTitle: string, posterUrl: string) => {
     navigate({
@@ -133,6 +133,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
     }
     toggleWatchlist.mutate({
       animeId: activeHero.animeId,
+      source,
       title: activeHero.title,
       poster: activeHero.poster,
     });
@@ -198,7 +199,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
                     </div>
                   </Link>
                   <div className="min-w-0 max-w-2xl">
-                    <h1 className="font-display text-3xl font-extrabold leading-[1.05] text-content sm:text-4xl lg:text-5xl">
+                    <h1 className="line-clamp-3 pb-1 font-display text-2xl font-extrabold leading-tight text-content min-[420px]:text-3xl sm:text-4xl lg:text-6xl">
                       {activeHero.title}
                     </h1>
                     <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
@@ -209,7 +210,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
                       <span>· Sub Indo</span>
                       {heroRank > 0 && (
                         <span className="inline-flex items-center gap-1 font-semibold text-content">
-                          · <span className="text-brand">#{heroRank}</span> Sedang Tren
+                          · <span className="text-brand">#{heroRank}</span> Rilis terbaru
                         </span>
                       )}
                     </div>
@@ -270,7 +271,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
                     className="group/hero-poster block"
                     aria-label={`Lihat detail ${activeHero.title}`}
                   >
-                    <div className="aspect-[2/3] w-44 overflow-hidden rounded-xl border border-hairline bg-surface-2 shadow-2xl transition-transform duration-300 group-hover/hero-poster:-translate-y-1 xl:w-52 2xl:w-56">
+                    <div className="aspect-[2/3] framed mr-1.5 w-52 overflow-hidden rounded-sm bg-surface-2 xl:w-60 2xl:w-64">
                       <PosterImage
                         src={activeHero.poster}
                         alt={activeHero.title}
@@ -326,13 +327,6 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
                   <span className="absolute inset-x-2 bottom-2 truncate text-[11px] font-semibold text-white">
                     {item.episodeNumber}
                   </span>
-                  {/* Progress bar tipis di bawah thumbnail */}
-                  <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
-                    <div
-                      className="h-full bg-brand"
-                      style={{ width: `${Math.round(item.progress * 100)}%` }}
-                    />
-                  </div>
                 </div>
                 <p className="mt-1.5 truncate text-[13px] font-medium text-content group-hover/cw:text-brand">
                   {item.animeTitle}
@@ -344,14 +338,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
 
         {/* ============ TOP 10 / SEDANG TREN ============ */}
         {trending.length > 0 && (
-          <Rail
-            title="Top 10 Sedang Tren"
-            subtitle={
-              source === 'donghua'
-                ? 'Donghua paling banyak ditonton'
-                : 'Anime paling banyak ditonton'
-            }
-          >
+          <Rail title="10 rilis terbaru">
             {trending.map((anime, index) => (
               <Link
                 key={anime.animeId}
@@ -361,7 +348,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
               >
                 <span
                   aria-hidden="true"
-                  className="-mr-5 select-none font-display text-[110px] font-extrabold leading-[0.8] text-transparent [-webkit-text-stroke:2px_var(--border-strong)] sm:text-[128px]"
+                  className="-mr-5 select-none font-display text-[110px] font-extrabold leading-[0.8] text-transparent [-webkit-text-stroke:2px_var(--gold)] sm:text-[128px]"
                 >
                   {index + 1}
                 </span>
@@ -383,7 +370,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
         {ongoing.length > 0 && (
           <section>
             <div className="mb-3 flex items-end justify-between gap-3">
-              <h2 className="font-display text-lg font-bold text-content sm:text-xl">
+              <h2 className="section-title font-display text-lg font-bold text-content sm:text-xl">
                 {source === 'donghua' ? 'Donghua' : 'Anime'} sedang tayang
               </h2>
               <Link
@@ -420,7 +407,7 @@ export const HomePage: React.FC<{ source: AnimeSource }> = ({ source }) => {
         {/* ============ TAMAT POPULER ============ */}
         {completed.length > 0 && (
           <section>
-            <h2 className="mb-3 font-display text-lg font-bold text-content sm:text-xl">
+            <h2 className="section-title mb-3 font-display text-lg font-bold text-content sm:text-xl">
               {source === 'donghua' ? 'Donghua' : 'Anime'} tamat populer
             </h2>
             <div className="anime-grid">

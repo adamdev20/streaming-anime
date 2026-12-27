@@ -117,9 +117,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </button>
 
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand">
-            <span className="font-display text-lg font-extrabold text-white">S</span>
-          </div>
+          <img src="/brand/mark.webp" alt="" className="mb-2 h-20 w-20" />
           <h2 className="font-display text-xl font-bold text-content">
             {isSignUp ? 'Gabung ke SnyderStream' : 'Selamat Datang Kembali'}
           </h2>

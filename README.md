@@ -14,8 +14,8 @@ riwayat tonton, custom list, komentar per episode, dan leaderboard.
 
 **Data dari mana:**
 - Katalog, detail, episode, dan media (iframe/mirror server) berasal dari
-  SnyderAPI `https://api.adamsnyder.my.id` (diakses frontend langsung; tidak
-  menyimpan katalog di D1).
+  SnyderAPI `https://api.adamsnyder.my.id` (JSON katalog lewat
+  route `/api/stream/*` milik Worker ini; tidak menyimpan katalog di D1).
 - Data pengguna (akun, sesi, profil, watchlist, riwayat, XP, komentar) disimpan
   di D1 milik sendiri lewat Worker `streaming-anime`.
 
@@ -53,6 +53,21 @@ riwayat tonton, custom list, komentar per episode, dan leaderboard.
 bagian 2), ubah kode, lalu jalankan `npm run build` + `npx vitest run` sebelum
 deploy.
 
+## Sambungan ke scraper
+
+`/api/stream/:provider/:action` (`otakudesu` / `donghive`) diteruskan Worker ke
+`stream-scraper-api`. Urutan target: `SCRAPER_URL` → service binding `SCRAPER` →
+`https://api.adamsnyder.my.id`. Poster dan player tetap lewat `/proxy` di domain
+API, agar skrip pihak ketiga tidak jalan di origin yang memegang cookie sesi.
+
+Urutan deploy:
+
+1. `npx wrangler deploy` di folder scraper (nama Worker harus `stream-scraper-api`).
+2. Di folder web: `npm run db:migrate:remote` (kolom `source`, wajib sebelum kode baru).
+3. `npm run deploy`.
+
+Dev lokal: salin `.dev.vars.example` ke `.dev.vars`.
+
 ## Arsitektur
 
 ```
@@ -60,7 +75,8 @@ Browser
   └─ React SPA (Vite)
        ├─ /api/*  ──►  Cloudflare Worker (Hono)  ──►  D1 (Drizzle)
        │                    └─ cookie sesi httpOnly (tabel sessions)
-       └─ fetch katalog/media ──►  https://api.adamsnyder.my.id
+       │    └─ /api/stream/* ──►  stream-scraper-api (service binding)
+       └─ poster/player ──►  https://api.adamsnyder.my.id/proxy
 ```
 
 - Satu origin: frontend & API sendiri, tanpa CORS.

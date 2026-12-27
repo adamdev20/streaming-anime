@@ -5,7 +5,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        display: ['Outfit', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
       },
       colors: {
         // Token semantik -> CSS variables (mendukung dark default + light toggle).
@@ -22,6 +22,7 @@ export default {
         brand: 'var(--accent)',
         'brand-hover': 'var(--accent-hover)',
         'brand-soft': 'var(--accent-soft)',
+        gold: 'var(--gold)',
       },
       borderRadius: {
         sm: 'var(--radius-sm)',

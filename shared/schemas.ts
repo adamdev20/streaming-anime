@@ -63,12 +63,14 @@ export const watchlistItemSchema = z.object({
   anime_slug: z.string().trim().min(1).max(200),
   anime_title: z.string().trim().min(1).max(300),
   poster_url: z.string().trim().max(1000).nullish(),
+  source: z.enum(['anime', 'donghua']).optional().default('anime'),
 });
 
 export const historyUpsertSchema = z.object({
   anime_slug: z.string().trim().min(1).max(200),
   anime_title: z.string().trim().min(1).max(300),
   poster_url: z.string().trim().max(1000).nullish(),
+  source: z.enum(['anime', 'donghua']).optional().default('anime'),
   episode_slug: z.string().trim().min(1).max(300),
   episode_number: z.string().trim().min(1).max(50),
 });
@@ -87,6 +89,7 @@ export const listItemSchema = z.object({
   anime_slug: z.string().trim().min(1).max(200),
   anime_title: z.string().trim().min(1).max(300),
   poster_url: z.string().trim().max(1000).nullish(),
+  source: z.enum(['anime', 'donghua']).optional().default('anime'),
 });
 
 export const commentCreateSchema = z.object({

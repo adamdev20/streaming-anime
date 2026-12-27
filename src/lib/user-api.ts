@@ -26,9 +26,12 @@ function pick<T>(row: Raw, snake: string, camel: string, fallback: T): T {
   return (value === undefined || value === null ? fallback : value) as T;
 }
 
+const toSource = (row: Raw) => (row.source === 'donghua' ? 'donghua' : 'anime');
+
 function normalizeWatchlistItem(row: Raw): WatchlistItem {
   return {
     id: String(pick(row, 'id', 'id', '')),
+    source: toSource(row),
     anime_slug: String(pick(row, 'anime_slug', 'animeSlug', '')),
     anime_title: String(pick(row, 'anime_title', 'animeTitle', '')),
     poster_url: (pick(row, 'poster_url', 'posterUrl', null) as string | null) ?? null,
@@ -39,6 +42,7 @@ function normalizeWatchlistItem(row: Raw): WatchlistItem {
 function normalizeHistoryItem(row: Raw): WatchHistoryItem {
   return {
     id: String(pick(row, 'id', 'id', '')),
+    source: toSource(row),
     anime_slug: String(pick(row, 'anime_slug', 'animeSlug', '')),
     anime_title: String(pick(row, 'anime_title', 'animeTitle', '')),
     poster_url: (pick(row, 'poster_url', 'posterUrl', null) as string | null) ?? null,
@@ -52,6 +56,7 @@ function normalizeListItem(row: Raw): CustomListItem {
   return {
     id: String(pick(row, 'id', 'id', '')),
     list_id: String(pick(row, 'list_id', 'listId', '')),
+    source: toSource(row),
     anime_slug: String(pick(row, 'anime_slug', 'animeSlug', '')),
     anime_title: String(pick(row, 'anime_title', 'animeTitle', '')),
     poster_url: (pick(row, 'poster_url', 'posterUrl', null) as string | null) ?? null,
@@ -129,6 +134,7 @@ export const userApi = {
       anime_slug: item.animeId,
       anime_title: item.title,
       poster_url: item.poster || null,
+      source: item.source,
     });
     return data.in_watchlist;
   },
@@ -166,6 +172,7 @@ export const userApi = {
       anime_slug: input.animeId,
       anime_title: input.animeTitle,
       poster_url: input.posterUrl || null,
+      source: input.source,
       episode_slug: input.episodeId,
       episode_number: input.episodeNumber,
     });
@@ -205,6 +212,7 @@ export const userApi = {
       anime_slug: item.animeId,
       anime_title: item.title,
       poster_url: item.poster || null,
+      source: item.source,
     });
   },
 

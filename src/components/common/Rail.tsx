@@ -50,7 +50,9 @@ export const Rail: React.FC<RailProps> = ({ title, subtitle, action, children, c
     <section className="group/rail relative">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-display text-lg font-bold text-content sm:text-xl">{title}</h2>
+          <h2 className="section-title font-display text-lg font-bold text-content sm:text-xl">
+            {title}
+          </h2>
           {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
         </div>
         {action}

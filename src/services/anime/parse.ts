@@ -1,3 +1,4 @@
+import { animeMetaCache } from './http';
 import type { AnimeSummary, Pagination } from './types';
 
 export function extractSlugFromHref(href: unknown): string {
@@ -144,6 +145,7 @@ export function normalizeAnimeList(raw: unknown): AnimeSummary[] {
         sourceUrl,
       };
 
+      if (slug && summary.poster) animeMetaCache.set(slug, summary);
       return summary;
     })
     .filter((item) => Boolean(item.animeId));

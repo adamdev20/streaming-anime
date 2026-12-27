@@ -17,3 +17,9 @@ export function seriesTitle(raw: string | null | undefined): string {
     .trim();
   return stripped || value;
 }
+
+/** Label pendek untuk riwayat, mis. "Episode 172". Server membatasi 50 karakter. */
+export function episodeNumberLabel(title: string): string {
+  const match = title.match(/\b(?:episode|eps?)\.?\s*(\d+(?:\.\d+)?)/i);
+  return match ? `Episode ${match[1]}` : title.slice(0, 50).trim() || 'Episode';
+}

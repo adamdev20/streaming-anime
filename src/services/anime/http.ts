@@ -8,10 +8,6 @@ export function providerFor(source: AnimeSource): 'otakudesu' | 'donghive' {
   return source === 'donghua' ? 'donghive' : 'otakudesu';
 }
 
-export function alternateSource(source: AnimeSource): AnimeSource {
-  return source === 'donghua' ? 'anime' : 'donghua';
-}
-
 /** Panggil endpoint provider untuk sumber (anime/donghua) dan kembalikan envelope. */
 export function fetchStream<T>(
   source: AnimeSource,

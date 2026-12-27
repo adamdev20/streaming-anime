@@ -98,6 +98,7 @@ listRoutes.post('/:id/items', async (c) => {
       animeSlug: parsed.data.anime_slug,
       animeTitle: parsed.data.anime_title,
       posterUrl: parsed.data.poster_url ?? null,
+      source: parsed.data.source,
       addedAt: Date.now(),
     })
     .onConflictDoNothing();

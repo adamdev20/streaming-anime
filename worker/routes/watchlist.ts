@@ -32,7 +32,7 @@ watchlistRoutes.post('/', async (c) => {
   }
   const db = createDb(c.env.DB);
   const userId = c.get('auth').user.id;
-  const { anime_slug, anime_title, poster_url } = parsed.data;
+  const { anime_slug, anime_title, poster_url, source } = parsed.data;
 
   await db
     .insert(watchlist)
@@ -42,6 +42,7 @@ watchlistRoutes.post('/', async (c) => {
       animeSlug: anime_slug,
       animeTitle: anime_title,
       posterUrl: poster_url ?? null,
+      source,
       createdAt: Date.now(),
     })
     .onConflictDoNothing();

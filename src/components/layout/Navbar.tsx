@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
           scrolled
-            ? 'border-b border-hairline bg-page'
+            ? 'border-b border-gold/50 bg-page'
             : 'border-b border-transparent bg-gradient-to-b from-page/90 via-page/50 to-transparent'
         }`}
       >
@@ -87,21 +87,19 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
             aria-label="SnyderStream — beranda"
             className="flex shrink-0 items-center gap-1.5"
           >
-            <LogoMark className="h-7 w-7" />
-            <span className="hidden font-display text-lg font-extrabold tracking-tight text-content sm:inline">
-              SnyderStream
-            </span>
+            <LogoMark className="h-10 w-10" />
+            <Wordmark className="hidden text-xl sm:inline-flex" />
           </Link>
 
           {/* Mobile/tablet: pengalih katalog Anime <-> Donghua (desktop pakai tautan di bawah). */}
-          <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-hairline bg-surface/60 p-0.5 lg:hidden">
+          <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-hairline bg-surface p-0.5 lg:hidden">
             {(['anime', 'donghua'] as const).map((s) => (
               <Link
                 key={s}
                 to="/$source"
                 params={{ source: s }}
                 aria-current={source === s ? 'page' : undefined}
-                className={`rounded-full px-1.5 py-1 text-[10px] font-semibold transition-colors min-[380px]:px-2 min-[380px]:text-[11px] ${
+                className={`rounded-md px-2 py-2 text-[11px] font-semibold transition-colors min-[380px]:px-3 min-[380px]:text-xs ${
                   source === s ? 'bg-brand text-white' : 'text-muted hover:text-content'
                 }`}
               >
@@ -113,8 +111,10 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
           <div className="hidden items-center gap-1 lg:flex">
             {primaryLinks.map((item) => {
               const active = isLinkActive(item.tab, item.params);
-              const className = `rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
-                active ? 'text-content' : 'text-muted hover:text-content'
+              const className = `border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                active
+                  ? 'border-gold text-content'
+                  : 'border-transparent text-muted hover:text-content'
               }`;
               return item.to === '/$source' ? (
                 <Link
@@ -247,18 +247,20 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
   );
 };
 
-/** Logo mark: huruf S tebal di kotak merah (sama dengan favicon.svg). */
+/** Wajah maskot dari logo; versi badge lengkap ada di /brand/logo.webp. */
 export const LogoMark: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-    <rect width="64" height="64" rx="14" fill="#E50914" />
-    <path
-      d="M43 21c-2.500-4-6.500-6-11.500-6-6.500 0-11 3.500-11 8.500 0 11 23 6 23 17 0 5-4.500 8.500-11.500 8.500-5.500 0-10-2.500-12.500-6.500"
-      fill="none"
-      stroke="#fff"
-      strokeWidth="7"
-      strokeLinecap="round"
+  <img src="/brand/mark.webp" alt="" width={128} height={128} className={className} />
+);
+
+/** Wordmark dengan segitiga play, mengikuti tulisan di logo. */
+export const Wordmark: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span className={`items-center gap-1 font-display font-bold text-content ${className}`}>
+    <span
+      aria-hidden="true"
+      className="h-[0.7em] w-[0.55em] bg-brand [clip-path:polygon(0_0,100%_50%,0_100%)]"
     />
-  </svg>
+    SnyderStream
+  </span>
 );
 
 /** Avatar dengan fallback otomatis bila URL eksternal gagal dimuat. */

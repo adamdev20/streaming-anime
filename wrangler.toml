@@ -14,5 +14,10 @@ database_name = "snyderstream-db"
 database_id = "dc58d057-bceb-46c5-a99a-43e06ed98b6a"
 migrations_dir = "worker/db/migrations"
 
+# Sambungan langsung ke Worker scraper (deploy scraper lebih dulu).
+[[services]]
+binding = "SCRAPER"
+service = "stream-scraper-api"
+
 [observability]
 enabled = true

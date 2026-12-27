@@ -38,6 +38,7 @@ export interface ApiUser {
 }
 
 export interface WatchlistItem {
+  source: AnimeSource;
   id: string;
   anime_slug: string;
   anime_title: string;
@@ -46,6 +47,7 @@ export interface WatchlistItem {
 }
 
 export interface WatchHistoryItem {
+  source: AnimeSource;
   id: string;
   anime_slug: string;
   anime_title: string;
@@ -56,6 +58,7 @@ export interface WatchHistoryItem {
 }
 
 export interface CustomListItem {
+  source: AnimeSource;
   id: string;
   list_id: string;
   anime_slug: string;
@@ -107,6 +110,7 @@ export interface XpClaimResult {
 }
 
 export interface WatchProgressInput {
+  source: AnimeSource;
   animeId: string;
   animeTitle: string;
   posterUrl: string;
@@ -115,6 +119,7 @@ export interface WatchProgressInput {
 }
 
 export interface MediaRefInput {
+  source: AnimeSource;
   animeId: string;
   title: string;
   poster: string;

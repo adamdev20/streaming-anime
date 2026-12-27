@@ -12,33 +12,30 @@
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --bg: #0d0d0f;
-  --bg-subtle: #141414;
-  --surface: #18181b;
-  --surface-2: #1f1f23;
-  --surface-3: #242429;
+  /* Palet diambil dari logo: plum gelap, bingkai emas, merah tombol play, huruf krem. */
+  --bg: #161011;
+  --bg-subtle: #1b1415;
+  --surface: #201718;
+  --surface-2: #2a1e1f;
+  --surface-3: #372829;
 
-  /* Lines & text */
-  --border: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.2);
-  --text: #ffffff;
-  --text-muted: #a1a1aa;
-  --text-faint: #6b6b72;
+  --border: rgba(247, 237, 227, 0.11);
+  --border-strong: rgba(247, 237, 227, 0.24);
+  --text: #f7ede3;
+  --text-muted: #c0ada6;
+  --text-faint: #917e79;
 
-  /* Accent: merah Netflix hanya untuk CTA/aktif/ranking */
-  --accent: #e50914;
-  --accent-hover: #f6121d;
-  --accent-press: #b20710;
-  --accent-soft: rgba(229, 9, 20, 0.14);
+  --accent: #cf352e;
+  --accent-hover: #df433b;
+  --accent-press: #a92822;
+  --accent-soft: rgba(207, 53, 46, 0.18);
+  --gold: #c9a468;
 
-  /* Radius konsisten */
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 26px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-  /* Motion tokens */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: ease-in-out;
   --dur-quick: 150ms;
@@ -50,19 +47,20 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg: #ffffff;
-  --bg-subtle: #f5f5f6;
+  --bg: #fbf6ef;
+  --bg-subtle: #f4ece2;
   --surface: #ffffff;
-  --surface-2: #f2f2f4;
-  --surface-3: #e9e9ec;
+  --surface-2: #f3eae0;
+  --surface-3: #e9ddd0;
 
-  --border: rgba(15, 15, 18, 0.1);
-  --border-strong: rgba(15, 15, 18, 0.2);
-  --text: #101014;
-  --text-muted: #5b5b66;
-  --text-faint: #86868f;
+  --border: rgba(48, 28, 29, 0.13);
+  --border-strong: rgba(48, 28, 29, 0.26);
+  --text: #251819;
+  --text-muted: #6b5855;
+  --text-faint: #8b7773;
 
-  --accent-soft: rgba(229, 9, 20, 0.1);
+  --accent-soft: rgba(207, 53, 46, 0.1);
+  --gold: #8c6a2b;
 }
 
 @layer base {
@@ -91,7 +89,9 @@
   h2,
   h3,
   h4 {
-    letter-spacing: -0.015em;
+    font-family: Outfit, "Plus Jakarta Sans", system-ui, sans-serif;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
   }
 
   img {
@@ -155,12 +155,11 @@
 
   /* Tombol: sentence case, tanpa uppercase paksa, tanpa shadow keras. */
   .btn {
-    /* bentuk pil */
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 9999px;
+    border-radius: var(--radius-md);
     font-weight: 600;
     line-height: 1;
     transition:
@@ -239,7 +238,7 @@
   .anime-rail {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 38%;
+    grid-auto-columns: clamp(130px, 40vw, 184px);
     gap: 0.75rem;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -253,7 +252,6 @@
 
   @media (min-width: 640px) {
     .anime-rail {
-      grid-auto-columns: 170px;
       gap: 1rem;
     }
   }
@@ -279,6 +277,10 @@
 
   .player-actions > button {
     justify-content: center;
+  }
+
+  .player-actions > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   @media (min-width: 640px) {
@@ -436,45 +438,70 @@
   }
 }
 
-/* Polesan visual. Pakai "translate" agar tidak bentrok dengan transform milik tombol. */
-.btn-primary {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent);
-  box-shadow: 0 8px 20px -10px var(--accent);
+/* Bingkai emas ganda, sama seperti bingkai di logo. */
+.framed {
+  outline: 1px solid var(--gold);
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 24px 48px -24px rgba(0, 0, 0, 0.7);
 }
-.btn-secondary {
-  background-color: color-mix(in srgb, var(--surface-2) 70%, transparent);
-  border-color: var(--border);
+
+/* Judul bagian diawali segitiga play dari wordmark. */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
 }
-.btn:disabled {
-  box-shadow: none;
+.section-title::before {
+  content: "";
+  flex: none;
+  width: 0.6em;
+  height: 0.72em;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-@media (hover: hover) {
-  .btn:enabled:hover {
-    translate: 0 -1px;
-  }
-}
-/* Poster: terangkat halus dengan bayangan berwarna aksen. */
+
 .poster-frame {
-  transition:
-    translate var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
 }
 a:hover > .poster-frame,
 a:focus-visible > .poster-frame {
-  translate: 0 -4px;
-  box-shadow: 0 16px 30px -18px var(--accent);
+  box-shadow: 0 0 0 2px var(--gold);
 }
-.chip {
-  border-radius: 9999px;
+
+/* Video selalu muat di layar, termasuk HP posisi landscape. */
+.player-frame {
+  width: min(100%, max(320px, calc((100dvh - 7rem) * 16 / 9)));
+  margin-inline: auto;
 }
+
+/* Layar sentuh: target minimal 40px. */
+@media (pointer: coarse) {
+  .btn,
+  .tap {
+    min-height: 40px;
+  }
+}
+
+/* Teks status tetap terbaca di mode terang. */
+:root[data-theme="light"] :is(.text-amber-200, .text-amber-300) {
+  color: #84560a;
+}
+:root[data-theme="light"] .text-emerald-300 {
+  color: #046c4e;
+}
+
 /* Navigasi bawah mengambang di HP. */
 @media (max-width: 1023px) {
   nav.dock {
-    left: 0.75rem;
-    right: 0.75rem;
+    left: max(0.5rem, env(safe-area-inset-left));
+    right: max(0.5rem, env(safe-area-inset-right));
     bottom: max(0.5rem, env(safe-area-inset-bottom));
-    border: 1px solid var(--border);
-    border-radius: 24px;
+    max-width: 34rem;
+    margin-inline: auto;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xl);
     padding-bottom: 0.375rem;
     box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
   }

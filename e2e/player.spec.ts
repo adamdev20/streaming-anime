@@ -19,7 +19,7 @@ test.describe('halaman player', () => {
     // Mode teater (bioskop).
     await page.getByRole('button', { name: /Mode bioskop/ }).click();
     await expect(page.getByRole('button', { name: /Nyalakan lampu/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Keluar dari mode bioskop' }).click();
+    await page.getByRole('button', { name: 'Keluar dari mode bioskop' }).click({ position: { x: 5, y: 5 } });
     await expect(page.getByRole('button', { name: /Mode bioskop/ })).toBeVisible();
 
     // Drawer / daftar episode.

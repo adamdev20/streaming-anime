@@ -151,7 +151,7 @@ function DetailRoute() {
   const source = useSource();
   const { animeId } = useParams({ strict: false }) as { animeId?: string };
   if (!source || !animeId) return <NotFoundPage />;
-  return <DetailPage source={source} animeId={animeId} />;
+  return <DetailPage key={`${source}:${animeId}`} source={source} animeId={animeId} />;
 }
 
 function WatchRoute() {
@@ -161,6 +161,7 @@ function WatchRoute() {
   if (!source || !episodeId) return <NotFoundPage />;
   return (
     <PlayerPage
+      key={`${source}:${episodeId}`}
       source={source}
       episodeId={episodeId}
       animeTitle={search.animeTitle ?? ''}

@@ -19,6 +19,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useAuthDialog } from '@/features/auth/useAuthDialog';
 import { getApiErrorMessage } from '@/lib/api';
 import { useDetail } from '@/lib/catalog-queries';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import {
   useAddToCustomList,
   useClaimedEpisodes,
@@ -28,7 +29,7 @@ import {
   useToggleWatchlist,
   useWatchlistStatus,
 } from '@/lib/user-queries';
-import { getFriendlyErrorMessage, toProxyUrl } from '@/services/animeApi';
+import { getFriendlyErrorMessage } from '@/services/animeApi';
 import {
   getLocalHistoryForAnime,
   type LocalWatchEntry,
@@ -71,6 +72,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
   const listsQuery = useCustomLists(hasProfile && showListModal);
   const createList = useCreateCustomList();
   const addToList = useAddToCustomList();
+  useScrollLock(showListModal);
   const watchedSet = useMemo(() => new Set(claimedQuery.data ?? []), [claimedQuery.data]);
 
   const sortedEpisodes = useMemo(() => {
@@ -99,7 +101,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
       openAuth('Masuk untuk menyimpan judul ke Daftar Saya');
       return;
     }
-    toggleWatchlist.mutate({ animeId, title: detail.title, poster: detail.poster });
+    toggleWatchlist.mutate({ animeId, source, title: detail.title, poster: detail.poster });
   };
 
   const handleCreateAndAddList = async (e: React.FormEvent) => {
@@ -109,7 +111,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
       const created = await createList.mutateAsync({ title: newListTitle.trim() });
       await addToList.mutateAsync({
         listId: created.id,
-        item: { animeId, title: detail.title, poster: detail.poster },
+        item: { animeId, source, title: detail.title, poster: detail.poster },
       });
       setNewListTitle('');
       setListFeedback(`Ditambahkan ke "${created.title}"`);
@@ -123,7 +125,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
     try {
       await addToList.mutateAsync({
         listId,
-        item: { animeId, title: detail.title, poster: detail.poster },
+        item: { animeId, source, title: detail.title, poster: detail.poster },
       });
       setListFeedback(`Ditambahkan ke "${listTitle}"`);
     } catch (err) {
@@ -207,8 +209,8 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
       {/* ===== Masthead: backdrop + poster ===== */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
-          <img
-            src={toProxyUrl(detail.poster)}
+          <PosterImage
+            src={detail.poster}
             alt=""
             aria-hidden="true"
             className="h-full w-full scale-110 object-cover object-top opacity-40 blur-2xl"
@@ -231,7 +233,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
               alt={detail.title}
               loading="eager"
               fetchPriority="high"
-              className="mx-auto w-36 shrink-0 rounded-lg object-cover ring-1 ring-hairline sm:mx-0 sm:w-44 md:w-52"
+              className="framed mx-auto aspect-[2/3] w-36 shrink-0 rounded-sm object-cover sm:mx-1.5 sm:w-44 md:w-56"
             />
 
             <div className="min-w-0 flex-1 text-center sm:text-left">
@@ -354,7 +356,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
                   value={epFilter}
                   onChange={(e) => setEpFilter(e.target.value)}
                   placeholder="Cari episode"
-                  className="w-full rounded-md border border-hairline bg-surface-2 py-1.5 pl-8 pr-3 text-xs text-content placeholder:text-faint focus:border-brand focus:outline-none sm:w-52"
+                  className="w-full rounded-md border border-hairline bg-surface-2 py-2 pl-8 pr-3 text-xs text-content placeholder:text-faint focus:border-brand focus:outline-none sm:w-52"
                 />
               </div>
               <button
@@ -368,7 +370,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
             </div>
           </div>
 
-          <div className="grid max-h-[460px] grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid max-h-[min(60dvh,560px)] grid-cols-1 gap-2 overflow-y-auto pr-0.5 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {sortedEpisodes.map((ep) => {
               const isWatched = watchedSet.has(ep.episodeId);
               const isLastWatched = localHistory?.episodeId === ep.episodeId;
@@ -377,7 +379,7 @@ export const DetailPage: React.FC<DetailPageProps> = ({ animeId, source }) => {
                   key={ep.episodeId}
                   type="button"
                   onClick={() => openPlayer(ep.episodeId)}
-                  className={`episode-cell flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left transition-colors ${
+                  className={`episode-cell tap flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left transition-colors ${
                     isWatched || isLastWatched
                       ? 'border-emerald-500/20 bg-surface-2 text-muted'
                       : 'border-hairline bg-surface-2 text-content hover:border-hairline hover:bg-surface-3'

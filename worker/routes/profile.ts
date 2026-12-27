@@ -7,6 +7,7 @@ import { jsonError, readJson } from '../lib/http';
 import { success } from '../lib/response';
 import { requireAuth } from '../middleware/auth';
 import type { AppEnv } from '../types';
+import { publicUser } from './auth';
 
 export const profileRoutes = new Hono<AppEnv>();
 
@@ -48,23 +49,5 @@ profileRoutes.patch('/', async (c) => {
     .where(eq(profiles.userId, current.user.id))
     .limit(1);
 
-  return c.json(
-    success({
-      user: {
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        created_at: user.createdAt,
-        profile: {
-          avatar_url: profile.avatarUrl,
-          xp: profile.xp,
-          weekly_xp: profile.weeklyXp,
-          level: profile.level,
-          total_episodes_watched: profile.totalEpisodesWatched,
-          streak_days: profile.streakDays,
-          last_watched_date: profile.lastWatchedDate,
-        },
-      },
-    })
-  );
+  return c.json(success({ user: publicUser(user, profile) }));
 });

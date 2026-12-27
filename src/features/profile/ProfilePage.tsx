@@ -269,14 +269,14 @@ export const ProfileAndWatchlistPage: React.FC<{
               })}
             </div>
 
-            <form onSubmit={handleSaveAvatarUrl} className="flex gap-2 pt-1">
+            <form onSubmit={handleSaveAvatarUrl} className="flex flex-wrap gap-2 pt-1">
               <input
                 type="url"
                 value={avatarInput}
                 onChange={(e) => setAvatarInput(e.target.value)}
                 placeholder="Atau tempel URL avatar https://..."
                 aria-label="URL avatar"
-                className="flex-1 rounded-md border border-hairline bg-surface-2 px-3 py-1.5 text-xs text-content placeholder:text-faint focus:border-brand focus:outline-none"
+                className="min-w-0 flex-1 rounded-md border border-hairline bg-surface-2 px-3 py-1.5 text-xs text-content placeholder:text-faint focus:border-brand focus:outline-none"
               />
               <button
                 type="submit"
@@ -317,7 +317,7 @@ export const ProfileAndWatchlistPage: React.FC<{
                   >
                     <Link
                       to="/$source/detail/$animeId"
-                      params={{ source: 'anime', animeId: item.anime_slug }}
+                      params={{ source: item.source, animeId: item.anime_slug }}
                       className="block"
                     >
                       <PosterImage
@@ -366,7 +366,7 @@ export const ProfileAndWatchlistPage: React.FC<{
                       <Link
                         key={item.id}
                         to="/$source/detail/$animeId"
-                        params={{ source: 'anime', animeId: item.anime_slug }}
+                        params={{ source: item.source, animeId: item.anime_slug }}
                         className="shrink-0"
                       >
                         <PosterImage

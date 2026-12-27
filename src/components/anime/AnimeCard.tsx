@@ -1,10 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PosterImage } from '@/components/anime/PosterImage';
 import { Play, Star } from '@/components/common/icons';
-import { detailQueryOptions } from '@/lib/catalog-queries';
-import type { AnimeSource, AnimeSummary } from '@/services/animeApi';
+import { type AnimeSource, type AnimeSummary, fetchPoster } from '@/services/animeApi';
 import { toDay } from '@/utils/locale';
 
 interface AnimeCardProps {
@@ -21,17 +20,38 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({
   subtitleOverride,
   withPosterFallback = false,
 }) => {
-  // Jadwal hanya berisi judul + id: poster diambil dari cache detail Query
-  // (dedupe otomatis, dibatasi hanya saat kartu benar-benar dirender).
-  const detailQuery = useQuery({
-    ...detailQueryOptions(source, anime.animeId),
-    enabled: withPosterFallback && !anime.poster && Boolean(anime.animeId),
-  });
+  // Jadwal hanya berisi judul + id: poster diambil saat kartu mendekati layar,
+  // lewat antrean maksimal 3 request supaya tidak kena rate limit.
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const [fetched, setFetched] = useState('');
+  const needsPoster = withPosterFallback && !anime.poster && Boolean(anime.animeId);
 
-  const poster = anime.poster || detailQuery.data?.poster || '';
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!needsPoster || !node) return;
+    let active = true;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        void fetchPoster(anime.animeId, source).then((url) => {
+          if (active) setFetched(url);
+        });
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(node);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [needsPoster, anime.animeId, source]);
+
+  const poster = anime.poster || fetched;
 
   return (
     <Link
+      ref={cardRef}
       to="/$source/detail/$animeId"
       params={{ source, animeId: anime.animeId }}
       className="group block w-full text-left"

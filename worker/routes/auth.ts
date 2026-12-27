@@ -25,7 +25,7 @@ export const authRoutes = new Hono<AppEnv>();
 
 type Db = ReturnType<typeof createDb>;
 
-function publicUser(user: typeof users.$inferSelect, profile: typeof profiles.$inferSelect) {
+export function publicUser(user: typeof users.$inferSelect, profile: typeof profiles.$inferSelect) {
   return {
     id: user.id,
     email: user.email,

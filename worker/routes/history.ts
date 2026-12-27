@@ -47,7 +47,7 @@ historyRoutes.put('/', async (c) => {
   }
   const db = createDb(c.env.DB);
   const userId = c.get('auth').user.id;
-  const { anime_slug, anime_title, poster_url, episode_slug, episode_number } = parsed.data;
+  const { anime_slug, anime_title, poster_url, episode_slug, episode_number, source } = parsed.data;
   const now = Date.now();
 
   await db
@@ -58,6 +58,7 @@ historyRoutes.put('/', async (c) => {
       animeSlug: anime_slug,
       animeTitle: anime_title,
       posterUrl: poster_url ?? null,
+      source,
       episodeSlug: episode_slug,
       episodeNumber: episode_number,
       updatedAt: now,
@@ -67,6 +68,7 @@ historyRoutes.put('/', async (c) => {
       set: {
         animeTitle: anime_title,
         posterUrl: poster_url ?? null,
+        source,
         episodeSlug: episode_slug,
         episodeNumber: episode_number,
         updatedAt: now,

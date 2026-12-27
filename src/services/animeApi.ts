@@ -1,4 +1,4 @@
-﻿import { fetchStreamProviders, StreamApiError } from '@/services/streamClient';
+import { fetchStreamProviders, StreamApiError } from '@/services/streamClient';
 
 export type { StreamMeta, StreamProviderInfo } from '@/services/streamClient';
 export {
@@ -40,6 +40,14 @@ import type {
 export const fetchPoster = createPosterFetcher((animeId, source) =>
   animeApi.getAnimeDetail(animeId, source)
 );
+const emptyMeta = () => ({
+  cached: false,
+  stale: false,
+  staleReason: null,
+  cacheTtl: null,
+  fetchedAt: null,
+});
+
 export const animeApi = {
   getProviders: async (): Promise<ProvidersResult> => {
     const result = await fetchStreamProviders();
@@ -160,7 +168,13 @@ export const animeApi = {
       throw new StreamApiError('VALIDATION_ERROR', 'Kata kunci pencarian wajib diisi.');
     }
 
-    const res = await fetchStream<Record<string, any>>(source, 'search', { q });
+    let res: Awaited<ReturnType<typeof fetchStream<Record<string, any>>>>;
+    try {
+      res = await fetchStream<Record<string, any>>(source, 'search', { q });
+    } catch (error) {
+      if (!(error instanceof StreamApiError) || error.code !== 'NOT_FOUND') throw error;
+      return { list: [], pagination: null, query: q, meta: emptyMeta() };
+    }
     const d = res.data || {};
     const listRaw = pickListRaw(d, ['animeList', 'donghuaList', 'search_results']);
 
@@ -302,7 +316,7 @@ export const animeApi = {
     episodeId: string,
     source: AnimeSource = 'anime'
   ): Promise<EpisodeStreamData> => {
-    return fetchEpisodeStreamInternal(episodeId, source, true);
+    return fetchEpisodeStreamInternal(episodeId, source);
   },
 
   getServerEmbedUrl: async (

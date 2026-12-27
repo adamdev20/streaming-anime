@@ -121,7 +121,7 @@ export async function mockApp(page: Page, state: MockState): Promise<void> {
     }
 
     // --- Katalog & media dari SnyderAPI (mock ringan). ---
-    if (host === 'api.adamsnyder.my.id') {
+    if (host === 'api.adamsnyder.my.id' || path.startsWith('/api/stream/')) {
       if (path === '/proxy') {
         return route.fulfill({ status: 200, contentType: 'image/png', body: PNG_1PX });
       }

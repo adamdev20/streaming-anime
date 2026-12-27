@@ -1,15 +1,14 @@
-﻿import { assertSafeId, getFriendlyErrorMessage } from '@/services/streamClient';
-import { alternateSource, fetchStream } from './http';
+import { assertSafeId, getFriendlyErrorMessage } from '@/services/streamClient';
+import { fetchStream } from './http';
 import { extractSlugFromHref, normalizeMediaUrl, normalizeTitle } from './parse';
 import { resolveServerEmbedUrl } from './resolver';
 import { normalizeQualities, rankStreamServers, scoreStreamUrl } from './servers';
 import type { AnimeSource, EpisodeStreamData } from './types';
 
-/** Muat data episode + pilih server terbaik; opsional fallback ke provider lain. */
+/** Muat data episode + pilih server terbaik. */
 export async function fetchEpisodeStreamInternal(
   episodeId: string,
-  source: AnimeSource,
-  allowProviderFallback: boolean
+  source: AnimeSource
 ): Promise<EpisodeStreamData> {
   const safeEpisodeId = assertSafeId(episodeId, 'episodeId');
   const res = await fetchStream<Record<string, any>>(source, 'episode', { id: safeEpisodeId });
@@ -68,22 +67,6 @@ export async function fetchEpisodeStreamInternal(
     if (selectedServerId) {
       streamUrl = selectedUrl;
       defaultServerId = selectedServerId;
-    }
-  }
-
-  // Fallback provider otomatis bila seluruh resolve server gagal.
-  if (!resolvedFromServer && lastResolveError && allowProviderFallback) {
-    const fallbackSource = alternateSource(source);
-    try {
-      const fallback = await fetchEpisodeStreamInternal(safeEpisodeId, fallbackSource, false);
-      if (fallback.defaultStreamingUrl) {
-        return {
-          ...fallback,
-          providerSource: fallbackSource,
-        };
-      }
-    } catch {
-      // Biarkan error asli dari provider utama yang dilaporkan.
     }
   }
 

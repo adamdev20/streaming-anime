@@ -25,6 +25,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useAuthDialog } from '@/features/auth/useAuthDialog';
 import { getApiErrorMessage } from '@/lib/api';
 import { useDetail, useEpisode } from '@/lib/catalog-queries';
+import { useScrollLock } from '@/lib/use-scroll-lock';
 import {
   useClaimEpisodeXp,
   useComments,
@@ -44,7 +45,7 @@ import {
 } from '@/services/animeApi';
 import { saveLocalWatchEntry } from '@/services/localHistory';
 import { SNYDER_API_BASE_URL } from '@/services/streamClient';
-import { seriesTitle } from '@/utils/title';
+import { episodeNumberLabel, seriesTitle } from '@/utils/title';
 
 /**
  * Host yang aman/terdaftar di allowlist /proxy API. Embed pihak ketiga lain
@@ -78,6 +79,25 @@ function resolveEmbedSrc(url: string): string {
   return url;
 }
 
+const SHIELD_KEY = 'snyder:anti-popup';
+
+function readShield(): boolean {
+  try {
+    return localStorage.getItem(SHIELD_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function storeShield(on: boolean): boolean {
+  try {
+    localStorage.setItem(SHIELD_KEY, on ? '1' : '0');
+  } catch {
+    // Mode private: cukup berlaku di sesi ini.
+  }
+  return on;
+}
+
 interface PlayerPageProps {
   episodeId: string;
   animeTitle: string;
@@ -102,7 +122,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const [activeServerId, setActiveServerId] = useState('');
   const [switchingServer, setSwitchingServer] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [blockPopups, setBlockPopups] = useState(false);
+  const [blockPopups, setBlockPopups] = useState(readShield);
   const [lightsOff, setLightsOff] = useState(false);
   const [showEpisodeDrawer, setShowEpisodeDrawer] = useState(false);
   const [episodeQuery_, setEpisodeQuery] = useState('');
@@ -132,21 +152,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const detailQuery = useDetail(source, targetAnimeId);
 
   const episodeTitle = streamData?.title || 'Episode';
+  const episodeLabel = episodeNumberLabel(episodeTitle);
   const effectiveAnimeTitle = seriesTitle(animeTitle || streamData?.title || 'Judul tanpa nama');
   const effectivePosterUrl = posterUrl || detailQuery.data?.poster || '';
-
-  // Reset state player setiap episode berganti.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset hanya dipicu oleh pergantian episode.
-  useEffect(() => {
-    setXpClaimed(false);
-    setStreamUrl('');
-    setActiveServerId('');
-    setServerError(null);
-    setPlayerLoaded(false);
-    setPlayerStalled(false);
-    setRevealedSpoilers({});
-    setCommentError(null);
-  }, [episodeId]);
 
   // Terapkan hasil resolve stream dari server (Query) saat datang.
   useEffect(() => {
@@ -161,43 +169,41 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     );
   }, [streamData]);
 
-  // Simpan riwayat lokal + server sekali per episode.
-  const savedRef = useRef('');
+  // Riwayat: tunggu detail selesai (supaya poster terisi). Simpan server terpisah
+  // karena profil bisa datang belakangan setelah halaman dimuat ulang.
+  const savedLocal = useRef(false);
+  const savedRemote = useRef(false);
+  const saveMutate = saveProgress.mutate;
   useEffect(() => {
-    if (!streamData) return;
-    const key = `${source}:${episodeId}`;
-    if (savedRef.current === key) return;
-    savedRef.current = key;
-
-    saveLocalWatchEntry({
+    if (!streamData || detailQuery.isLoading) return;
+    const entry = {
       source,
-      animeId: targetAnimeId || '',
+      animeId: targetAnimeId,
       animeTitle: effectiveAnimeTitle,
       posterUrl: effectivePosterUrl,
       episodeId,
-      episodeTitle,
-      episodeNumber: episodeTitle || undefined,
-    });
-
-    if (profile && targetAnimeId) {
-      saveProgress.mutate({
-        animeId: targetAnimeId,
-        animeTitle: effectiveAnimeTitle,
-        posterUrl: effectivePosterUrl,
-        episodeId,
-        episodeNumber: episodeTitle,
-      });
+      episodeNumber: episodeLabel,
+    };
+    if (!savedLocal.current) {
+      savedLocal.current = true;
+      saveLocalWatchEntry({ ...entry, episodeTitle });
+    }
+    if (profile && targetAnimeId && !savedRemote.current) {
+      savedRemote.current = true;
+      saveMutate(entry);
     }
   }, [
     streamData,
-    episodeId,
+    detailQuery.isLoading,
+    source,
     targetAnimeId,
     effectiveAnimeTitle,
     effectivePosterUrl,
+    episodeId,
+    episodeLabel,
     episodeTitle,
     profile,
-    saveProgress,
-    source,
+    saveMutate,
   ]);
 
   // Klaim XP otomatis setelah 45 detik menonton; timer dibersihkan saat unmount.
@@ -333,6 +339,8 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
     [navigate, source, effectiveAnimeTitle, effectivePosterUrl]
   );
 
+  useScrollLock(showEpisodeDrawer);
+
   // Keyboard shortcut dasar di halaman watch.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -421,7 +429,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
   const comments = commentsQuery.data ?? [];
 
   const iconButton =
-    'inline-flex items-center gap-1.5 rounded-md border border-hairline bg-surface-2 px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:bg-surface-3 hover:text-content disabled:opacity-40 sm:text-xs';
+    'tap inline-flex items-center gap-1.5 rounded-md border border-hairline bg-surface-2 px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:bg-surface-3 hover:text-content disabled:opacity-40 sm:text-xs';
 
   return (
     <div className="min-h-screen bg-page pb-24 text-content lg:pb-16">
@@ -437,7 +445,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             type="button"
             aria-label="Keluar dari mode bioskop"
             onClick={() => setLightsOff(false)}
-            className="fixed inset-0 z-30 bg-black/95 transition-opacity"
+            className="fixed inset-0 z-[55] bg-black/95 transition-opacity"
           />
         )}
 
@@ -449,7 +457,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
         )}
 
         {/* ===== Video frame ===== */}
-        <div className="relative z-40 aspect-video overflow-hidden rounded-lg border border-hairline bg-black">
+        <div
+          className={`player-frame relative aspect-video overflow-hidden rounded-lg border border-hairline bg-black ${lightsOff ? 'z-[60]' : 'z-40'}`}
+        >
           {loadingStream ? (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3">
               <div className="h-10 w-10 animate-pulse rounded-full bg-surface-3" />
@@ -536,7 +546,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
           <div className="relative z-40 mt-2.5 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] text-muted sm:text-xs">
             <button
               type="button"
-              onClick={() => setBlockPopups((prev) => !prev)}
+              onClick={() => setBlockPopups((prev) => storeShield(!prev))}
               className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 transition-colors ${
                 blockPopups
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
@@ -576,7 +586,9 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
         )}
 
         {/* ===== Judul + aksi ===== */}
-        <div className="relative z-40 mt-3 flex flex-col justify-between gap-3.5 rounded-lg border border-hairline bg-surface p-3.5 sm:p-4 lg:flex-row lg:items-center">
+        <div
+          className={`relative mt-3 flex flex-col justify-between gap-3.5 rounded-lg border border-hairline bg-surface p-3.5 sm:p-4 xl:flex-row xl:items-center ${lightsOff ? 'z-[60]' : 'z-40'}`}
+        >
           <div className="min-w-0">
             {loadingStream ? (
               <div className="space-y-2">
@@ -595,7 +607,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
             )}
           </div>
 
-          <div className="player-actions">
+          <div className="player-actions shrink-0 xl:justify-end">
             <button
               type="button"
               disabled={!streamData?.prevEpisodeId}
@@ -666,7 +678,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
               <Server className="h-4 w-4 text-brand" />
               <span>Resolusi dan server</span>
             </div>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-2.5">
               {streamData.qualities.map((q) => (
                 <div key={q.title} className="rounded-md border border-hairline bg-surface-2 p-3">
                   <span className="text-xs font-bold text-brand">{q.title}</span>
@@ -676,7 +688,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                         key={srv.serverId}
                         type="button"
                         onClick={() => handleSwitchServer(srv)}
-                        className={`rounded px-2.5 py-1.5 text-xs transition-colors ${
+                        className={`tap rounded-md px-3 py-1.5 text-xs transition-colors ${
                           activeServerId === srv.serverId
                             ? 'bg-brand font-semibold text-white'
                             : 'bg-surface-3 text-muted hover:text-content'
@@ -719,7 +731,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                     type="checkbox"
                     checked={isSpoiler}
                     onChange={(e) => setIsSpoiler(e.target.checked)}
-                    className="rounded accent-[#e50914]"
+                    className="h-4 w-4 rounded accent-[var(--accent)]"
                   />
                   <span>Tandai sebagai Spoiler</span>
                 </label>

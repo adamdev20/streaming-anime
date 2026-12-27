@@ -7,6 +7,7 @@ import { historyRoutes } from './routes/history';
 import { leaderboardRoutes } from './routes/leaderboard';
 import { listRoutes } from './routes/lists';
 import { profileRoutes } from './routes/profile';
+import { streamRoutes } from './routes/stream';
 import { watchlistRoutes } from './routes/watchlist';
 import { xpRoutes } from './routes/xp';
 import type { AppEnv } from './types';
@@ -25,6 +26,7 @@ api.get('/health', (c) =>
   )
 );
 
+api.route('/stream', streamRoutes);
 api.route('/auth', authRoutes);
 api.route('/profile', profileRoutes);
 api.route('/watchlist', watchlistRoutes);

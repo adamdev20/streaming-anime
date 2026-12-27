@@ -328,3 +328,53 @@ describe('data api (requires session)', () => {
     expect(bad.status).toBe(400);
   });
 });
+
+describe('route /api/stream -> scraper', () => {
+  const run = (path: string, seen: Request[]) =>
+    worker.fetch(
+      new Request(`${ORIGIN}${path}`, { headers: { 'CF-Connecting-IP': '203.0.113.7' } }),
+      {
+        DB: db as unknown as D1Database,
+        ASSETS: assetsStub() as unknown as Fetcher,
+        SCRAPER: {
+          fetch: async (request: Request) => {
+            seen.push(request);
+            return Response.json({ ok: true, data: {} }, { headers: { 'x-cache': 'HIT' } });
+          },
+        } as unknown as Fetcher,
+      },
+      {} as ExecutionContext
+    );
+
+  it('meneruskan path, query, dan IP pengunjung', async () => {
+    const seen: Request[] = [];
+    const res = await run('/api/stream/donghive/search?q=soul', seen);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-cache')).toBe('HIT');
+    const url = new URL(seen[0].url);
+    expect(url.pathname + url.search).toBe('/api/stream/donghive/search?q=soul');
+    expect(seen[0].headers.get('CF-Connecting-IP')).toBe('203.0.113.7');
+  });
+
+  it('menolak provider di luar otakudesu/donghive', async () => {
+    const seen: Request[] = [];
+    const res = await run('/api/stream/lain/home', seen);
+    expect(res.status).toBe(404);
+    expect(seen).toHaveLength(0);
+  });
+});
+
+describe('sumber katalog tersimpan', () => {
+  it('watchlist donghua tetap donghua', async () => {
+    await call('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'src@example.com', username: 'src_user', password: 'rahasia123' },
+    });
+    await call('/api/watchlist', {
+      method: 'POST',
+      body: { anime_slug: 'soul-land', anime_title: 'Soul Land', source: 'donghua' },
+    });
+    const r = await call('/api/watchlist');
+    expect(r.json.data.items[0].source).toBe('donghua');
+  });
+});
