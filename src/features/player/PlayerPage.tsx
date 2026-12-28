@@ -504,7 +504,7 @@ export const PlayerPage: React.FC<PlayerPageProps> = ({
                   ? { sandbox: 'allow-scripts allow-same-origin allow-forms allow-presentation' }
                   : {})}
                 className="h-full w-full border-0"
-                title={streamData?.title || 'SnyderStream Player'}
+                title={streamData?.title || 'Pemutar video'}
               />
             </div>
           ) : (

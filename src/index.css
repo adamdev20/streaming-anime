@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SnyderStream design tokens
+   Design tokens
    Dark adalah tema default (ala Netflix); Light opsional lewat data-theme.
    ========================================================================== */
 /* biome-ignore lint/suspicious/noUnknownAtRules: direktif Tailwind, bukan CSS biasa. */
@@ -11,30 +11,12 @@
 
 :root {
   color-scheme: dark;
-
-  /* Palet diambil dari logo: plum gelap, bingkai emas, merah tombol play, huruf krem. */
-  --bg: #161011;
-  --bg-subtle: #1b1415;
-  --surface: #201718;
-  --surface-2: #2a1e1f;
-  --surface-3: #372829;
-
-  --border: rgba(247, 237, 227, 0.11);
-  --border-strong: rgba(247, 237, 227, 0.24);
-  --text: #f7ede3;
-  --text-muted: #c0ada6;
-  --text-faint: #917e79;
-
-  --accent: #cf352e;
-  --accent-hover: #df433b;
-  --accent-press: #a92822;
-  --accent-soft: rgba(207, 53, 46, 0.18);
-  --gold: #c9a468;
-
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --bg: #0f1420; --bg-subtle: #131927; --surface: #171e2e; --surface-2: #1f283b; --surface-3: #2b354c;
+  --border: rgba(226,232,246,.1); --border-strong: rgba(226,232,246,.22);
+  --text: #eef1f8; --text-muted: #aab3c7; --text-faint: #7f89a0;
+  --accent: #ffb340; --accent-hover: #ffc266; --accent-press: #e89a26; --accent-soft: rgba(255,179,64,.15);
+  --on-accent: #1a1203; --gold: #ffb340;
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 22px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: ease-in-out;
@@ -46,21 +28,11 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-
-  --bg: #fbf6ef;
-  --bg-subtle: #f4ece2;
-  --surface: #ffffff;
-  --surface-2: #f3eae0;
-  --surface-3: #e9ddd0;
-
-  --border: rgba(48, 28, 29, 0.13);
-  --border-strong: rgba(48, 28, 29, 0.26);
-  --text: #251819;
-  --text-muted: #6b5855;
-  --text-faint: #8b7773;
-
-  --accent-soft: rgba(207, 53, 46, 0.1);
-  --gold: #8c6a2b;
+  --bg: #f5f7fb; --bg-subtle: #ebeef5; --surface: #fff; --surface-2: #e9edf5; --surface-3: #dbe1ed;
+  --border: rgba(20,30,55,.12); --border-strong: rgba(20,30,55,.25);
+  --text: #141a29; --text-muted: #4d586f; --text-faint: #6b758b;
+  --accent: #985600; --accent-hover: #7f4800; --accent-press: #693b00; --accent-soft: rgba(152,86,0,.1);
+  --on-accent: #fff; --gold: #985600;
 }
 
 @layer base {
@@ -80,7 +52,7 @@
     overscroll-behavior-y: contain;
     background-color: var(--bg);
     color: var(--text);
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -89,7 +61,7 @@
   h2,
   h3,
   h4 {
-    font-family: Outfit, "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
     letter-spacing: -0.005em;
     text-wrap: balance;
   }
@@ -182,7 +154,7 @@
   /* CTA utama: merah solid, dipakai hemat. */
   .btn-primary {
     background-color: var(--accent);
-    color: #ffffff;
+    color: var(--on-accent);
   }
 
   .btn-primary:hover:not(:disabled),
@@ -438,37 +410,12 @@
   }
 }
 
-/* Bingkai emas ganda, sama seperti bingkai di logo. */
-.framed {
-  outline: 1px solid var(--gold);
-  outline-offset: 5px;
-  box-shadow:
-    0 0 0 1px var(--gold),
-    0 24px 48px -24px rgba(0, 0, 0, 0.7);
-}
-
-/* Judul bagian diawali segitiga play dari wordmark. */
-.section-title {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-.section-title::before {
-  content: "";
-  flex: none;
-  width: 0.6em;
-  height: 0.72em;
-  background: var(--accent);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-
-.poster-frame {
-  transition: box-shadow var(--dur-fast) var(--ease-out);
-}
-a:hover > .poster-frame,
-a:focus-visible > .poster-frame {
-  box-shadow: 0 0 0 2px var(--gold);
-}
+.framed { box-shadow: 0 28px 56px -24px rgba(0,0,0,.75); border-radius: var(--radius-lg); }
+.section-title { letter-spacing: -.015em; }
+.poster-frame { transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+a:focus-visible > .poster-frame { box-shadow: 0 0 0 3px var(--accent); }
+@media (hover: hover) { a:hover > .poster-frame { box-shadow: 0 0 0 2px var(--accent); transform: translateY(-4px); } }
+a:active > .poster-frame { transform: scale(.97); }
 
 /* Video selalu muat di layar, termasuk HP posisi landscape. */
 .player-frame {
@@ -506,3 +453,10 @@ a:focus-visible > .poster-frame {
     box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
   }
 }
+
+/* Teks di atas warna aksen selalu kontras. */
+.bg-brand, .bg-brand.text-white, .btn-primary.text-white { color: var(--on-accent); }
+
+/* Layar lebih lega: poster grid menyesuaikan dari HP kecil sampai TV. */
+@media (max-width: 359px) { .anime-grid { gap: .5rem; } }
+@media (min-width: 1280px) { .anime-grid { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 1.25rem; } }

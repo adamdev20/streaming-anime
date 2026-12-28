@@ -1,4 +1,4 @@
-import { Link, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { AnimeSource } from '@/app/source';
@@ -53,6 +53,20 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Tekan "/" untuk langsung ke halaman cari.
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      event.preventDefault();
+      void navigate({ to: '/$source/search', params: { source } });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate, source]);
+
   const activeTab = pathname.endsWith('/schedule')
     ? 'schedule'
     : pathname.endsWith('/search')
@@ -76,21 +90,11 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
           scrolled
-            ? 'border-b border-gold/50 bg-page'
+            ? 'border-b border-hairline bg-page/90 backdrop-blur-md'
             : 'border-b border-transparent bg-gradient-to-b from-page/90 via-page/50 to-transparent'
         }`}
       >
         <nav className="mx-auto flex h-16 w-full max-w-[1500px] items-center gap-1.5 px-3 sm:gap-5 sm:px-6 lg:px-10">
-          <Link
-            to="/$source"
-            params={{ source }}
-            aria-label="SnyderStream — beranda"
-            className="flex shrink-0 items-center gap-1.5"
-          >
-            <LogoMark className="h-10 w-10" />
-            <Wordmark className="hidden text-xl sm:inline-flex" />
-          </Link>
-
           {/* Mobile/tablet: pengalih katalog Anime <-> Donghua (desktop pakai tautan di bawah). */}
           <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-hairline bg-surface p-0.5 lg:hidden">
             {(['anime', 'donghua'] as const).map((s) => (
@@ -111,10 +115,10 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
           <div className="hidden items-center gap-1 lg:flex">
             {primaryLinks.map((item) => {
               const active = isLinkActive(item.tab, item.params);
-              const className = `border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+              const className = `rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                 active
-                  ? 'border-gold text-content'
-                  : 'border-transparent text-muted hover:text-content'
+                  ? 'bg-brand text-white'
+                  : 'text-muted hover:bg-surface-2 hover:text-content'
               }`;
               return item.to === '/$source' ? (
                 <Link
@@ -197,6 +201,16 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
         </nav>
       </header>
 
+      {scrolled && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="btn btn-secondary fixed bottom-24 left-3 z-40 h-11 bg-surface px-4 text-xs lg:bottom-6 lg:left-6"
+        >
+          Ke atas
+        </button>
+      )}
+
       <nav
         aria-label="Navigasi utama"
         className="dock fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 gap-0.5 border-t border-hairline bg-page/95 px-2 pt-1.5 backdrop-blur-md pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
@@ -234,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
               to={item.to}
               params={item.params}
               className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg transition-colors ${
-                active ? 'text-brand' : 'text-muted hover:text-content'
+                active ? 'bg-brand-soft text-brand' : 'text-muted hover:text-content'
               }`}
             >
               <Icon className="h-4 w-4" weight={active ? 'fill' : 'regular'} />
@@ -246,22 +260,6 @@ export const Navbar: React.FC<NavbarProps> = ({ source, onOpenAuth, profile }) =
     </>
   );
 };
-
-/** Wajah maskot dari logo; versi badge lengkap ada di /brand/logo.webp. */
-export const LogoMark: React.FC<{ className?: string }> = ({ className }) => (
-  <img src="/brand/mark.webp" alt="" width={128} height={128} className={className} />
-);
-
-/** Wordmark dengan segitiga play, mengikuti tulisan di logo. */
-export const Wordmark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <span className={`items-center gap-1 font-display font-bold text-content ${className}`}>
-    <span
-      aria-hidden="true"
-      className="h-[0.7em] w-[0.55em] bg-brand [clip-path:polygon(0_0,100%_50%,0_100%)]"
-    />
-    SnyderStream
-  </span>
-);
 
 /** Avatar dengan fallback otomatis bila URL eksternal gagal dimuat. */
 export const Avatar: React.FC<{

@@ -8,7 +8,6 @@ export const NotFoundPage: React.FC<{ title?: string; message?: string }> = ({
 }) => (
   <div className="mx-auto max-w-md px-4 pb-24 pt-28 text-center sm:pt-32">
     <div className="space-y-4 rounded-lg border border-hairline bg-surface p-6 sm:p-8">
-      <img src="/brand/logo.webp" alt="" className="mx-auto h-auto w-40" />
       <p className="font-display text-4xl font-extrabold text-content">404</p>
       <h1 className="text-lg font-bold text-content">{title}</h1>
       <p className="text-xs text-muted">{message}</p>

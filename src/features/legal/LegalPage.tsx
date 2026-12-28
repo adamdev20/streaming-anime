@@ -22,11 +22,11 @@ const PRIVACY: Array<{ heading: string; body: string }> = [
 const TERMS: Array<{ heading: string; body: string }> = [
   {
     heading: 'Penggunaan layanan',
-    body: 'SnyderStream menyediakan antarmuka untuk menonton anime dan donghua. Gunakan layanan secara wajar: jangan menyalahgunakan API, membanjiri komentar, atau mencoba mengakses akun orang lain.',
+    body: 'Situs ini menyediakan antarmuka untuk menonton anime dan donghua. Gunakan layanan secara wajar: jangan menyalahgunakan API, membanjiri komentar, atau mencoba mengakses akun orang lain.',
   },
   {
     heading: 'Konten',
-    body: 'Video dan metadata berasal dari sumber pihak ketiga lewat API eksternal. Hak cipta tetap milik pemiliknya. SnyderStream tidak meng-host berkas video dan dapat menghentikan penyajian bila sumber tidak tersedia.',
+    body: 'Video dan metadata berasal dari sumber pihak ketiga lewat API eksternal. Hak cipta tetap milik pemiliknya. Situs ini tidak meng-host berkas video dan dapat menghentikan penyajian bila sumber tidak tersedia.',
   },
   {
     heading: 'Akun',
